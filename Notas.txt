@@ -1,0 +1,312 @@
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> Get-Content .\evidencias\podman\logs.txt
+>> Get-ChildItem .\evidencias\podman
+
+
+    Directorio: C:\xampp\htdocs\Mi_Clinica\evidencias\podman
+
+
+Mode                 LastWriteTime         Length Name                                                                                    
+----                 -------------         ------ ----                                                                                    
+-a----     29/11/2026  11:25 p. m.          11004 build.txt                                                                               
+-a----     29/11/2026  11:25 p. m.            442 images.txt                                                                              
+-a----     29/11/2026  11:25 p. m.          25180 inspect.json                                                                            
+-a----     29/11/2026  11:25 p. m.              0 logs.txt                                                                                
+-a----     29/11/2026  11:24 p. m.           8452 podman-info.txt                                                                         
+
+
+PS C:\xampp\htdocs\Mi_Clinica> @"
+>> apiVersion: apps/v1
+>> kind: Deployment
+>> metadata:
+>>   name: sistema-api
+>>   labels:
+>>     app: sistema-api
+>> spec:
+>>   replicas: 2
+>>   selector:
+>>     matchLabels:
+>>       app: sistema-api
+>>   template:
+>>     metadata:
+>>       labels:
+>>         app: sistema-api
+>>     spec:
+>>       securityContext:
+>>         runAsNonRoot: true
+>>         seccompProfile:
+>>           type: RuntimeDefault
+>>       containers:
+>>         - name: api
+>>           image: sistema-api:1.0
+>>           imagePullPolicy: IfNotPresent
+>>           ports:
+>>             - containerPort: 8000
+>>           envFrom:
+>>             - secretRef:
+>>                 name: sistema-api-secrets
+>>           securityContext:
+>>             allowPrivilegeEscalation: false
+>>             readOnlyRootFilesystem: true
+>>             capabilities:
+>>               drop:
+>>                 - ALL
+>>           resources:
+>>             requests:
+>>               cpu: "100m"
+>>               memory: "128Mi"
+>>             limits:
+>>               cpu: "500m"
+>>               memory: "256Mi"
+>>           readinessProbe:
+>>             httpGet:
+>>               path: /health
+>>               port: 8000
+>>             initialDelaySeconds: 3
+>>             periodSeconds: 5
+>>           livenessProbe:
+>>             httpGet:
+>>               path: /health
+>>               port: 8000
+>>             initialDelaySeconds: 8
+>>             periodSeconds: 10
+>>           volumeMounts:
+>>             - name: tmp-dir
+>>               mountPath: /tmp
+>>       volumes:
+>>         - name: tmp-dir
+>>           emptyDir: {}
+>> "@ | Out-File -FilePath k8s\deployment.yaml -Encoding utf8
+>> 
+>> @"
+>> apiVersion: v1
+>> kind: Service
+>> metadata:
+>>   name: sistema-api
+>> spec:
+>>   selector:
+>>     app: sistema-api
+>>   ports:
+>>     - protocol: TCP
+>>       port: 8000
+>>       targetPort: 8000
+>>   type: ClusterIP
+>> "@ | Out-File -FilePath k8s\service.yaml -Encoding utf8
+PS C:\xampp\htdocs\Mi_Clinica> docker run --rm -v "${PWD}:/project" openpolicyagent/conftest test k8s --policy policy/k8s
+Unable to find image 'openpolicyagent/conftest:latest' locally
+latest: Pulling from openpolicyagent/conftest
+a1ad7571f06f: Pull complete 
+75d978608d65: Pull complete 
+42c344284e40: Pull complete 
+e2de96513ba9: Pull complete 
+d716347cd192: Pull complete 
+44136fa355b3: Download complete 
+3349d6fee629: Download complete 
+Digest: sha256:0e77cdf7c1fcde035f3c579e4aaa6664ee2a8be5777eaa9af9f520cdd02280c0
+Status: Downloaded newer image for openpolicyagent/conftest:latest
+FAIL - k8s/deployment.yaml - main - 'api' debe usar runAsNonRoot: true
+
+8 tests, 7 passed, 0 warnings, 1 failure, 0 exceptions
+
+What's next:
+    Debug this container error with Gordon → docker ai "help me fix this container error"
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> kind create cluster --name clinica-lab
+>> kind load docker-image sistema-api:1.0 --name clinica-lab
+>> kubectl get nodes
+Creating cluster "clinica-lab" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-clinica-lab"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-clinica-lab
+
+Have a nice day! 👋
+Image: "sistema-api:1.0" with ID "sha256:b3205cb561e84bd8df3af7b1f12f931037eb8417846328fbf9a4d7f88f4b487d" not yet present on node "clinica-lab-control-plane", loading...
+NAME                        STATUS     ROLES           AGE   VERSION
+clinica-lab-control-plane   NotReady   control-plane   22s   v1.37.0
+PS C:\xampp\htdocs\Mi_Clinica> $CLAVE_K8S = -join ((48..57) + (97..102) | Get-Random -Count 48 | ForEach-Object {[char]$_})
+>> kubectl create secret generic sistema-api-secrets --from-literal=API_KEY="$CLAVE_K8S" --dry-run=client -o yaml | kubectl apply -f -
+>> kubectl apply -f .\k8s\
+>> kubectl rollout status deployment/sistema-api
+>> kubectl get pods,svc
+secret/sistema-api-secrets created
+deployment.apps/sistema-api created
+service/sistema-api created
+Waiting for deployment "sistema-api" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "sistema-api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "sistema-api" successfully rolled out
+NAME                               READY   STATUS    RESTARTS   AGE
+pod/sistema-api-84df9c67dc-d82wv   1/1     Running   0          9s
+pod/sistema-api-84df9c67dc-sd86c   1/1     Running   0          8s
+
+NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+service/kubernetes    ClusterIP   10.96.0.1      <none>        443/TCP    36s
+service/sistema-api   ClusterIP   10.96.72.107   <none>        8000/TCP   9s
+PS C:\xampp\htdocs\Mi_Clinica> $CLAVE_K8S = -join ((48..57) + (97..102) | Get-Random -Count 48 | ForEach-Object {[char]$_})
+>> kubectl create secret generic sistema-api-secrets --from-literal=API_KEY="$CLAVE_K8S" --dry-run=client -o yaml | kubectl apply -f -
+>> kubectl apply -f .\k8s\
+>> kubectl rollout status deployment/sistema-api
+>> kubectl get pods,svc
+secret/sistema-api-secrets configured
+deployment.apps/sistema-api unchanged
+service/sistema-api unchanged
+deployment "sistema-api" successfully rolled out
+NAME                               READY   STATUS    RESTARTS   AGE
+pod/sistema-api-84df9c67dc-d82wv   1/1     Running   0          27s
+pod/sistema-api-84df9c67dc-sd86c   1/1     Running   0          26s
+
+NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+service/kubernetes    ClusterIP   10.96.0.1      <none>        443/TCP    54s
+service/sistema-api   ClusterIP   10.96.72.107   <none>        8000/TCP   27s
+PS C:\xampp\htdocs\Mi_Clinica> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
+>> Start-Sleep -Seconds 2
+>> 
+>> Write-Output "=== /health ==="
+>> curl.exe -i http://localhost:8080/health
+>> 
+>> Write-Output "`n=== /api/resumen sin clave (401) ==="
+>> curl.exe -i http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /api/resumen con clave (200) ==="
+>> curl.exe -i -H "X-API-Key: $CLAVE_K8S" http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /metrics (extracto) ==="
+>> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> 
+>> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
+Forwarding from 127.0.0.1:8080 -> 8000
+Forwarding from [::1]:8080 -> 8000
+=== /health ===
+Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 04:37:53 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+
+{"estado":"ok"}
+=== /api/resumen sin clave (401) ===
+Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 04:37:53 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}
+=== /api/resumen con clave (200) ===
+Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 04:37:53 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}
+=== /metrics (extracto) ===
+Handling connection for 8080
+
+# HELP peticiones_total Peticiones por ruta y codigo
+# TYPE peticiones_total counter
+peticiones_total{codigo="401",ruta="/api/resumen"} 2.0
+
+
+PS C:\xampp\htdocs\Mi_Clinica> $podAEliminar = kubectl get pods -l app=sistema-api -o jsonpath="{.items[0].metadata.name}"
+>> kubectl delete pod $podAEliminar
+>> kubectl get pods -w
+pod "sistema-api-84df9c67dc-d82wv" deleted from default namespace
+NAME                           READY   STATUS    RESTARTS   AGE
+sistema-api-84df9c67dc-sd86c   1/1     Running   0          47s
+sistema-api-84df9c67dc-tpvrr   0/1     Running   0          2s
+sistema-api-84df9c67dc-tpvrr   1/1     Running   0          6s
+sistema-api-84df9c67dc-tpvrr   1/1     Running   0          6s
+PS C:\xampp\htdocs\Mi_Clinica> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
+>> Start-Sleep -Seconds 2
+>> 
+>> Write-Output "=== /health ==="
+>> curl.exe -i http://localhost:8080/health
+>> 
+>> Write-Output "`n=== /api/resumen sin clave (401) ==="
+>> curl.exe -i http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /api/resumen con clave (200) ==="
+>> curl.exe -i -H "X-API-Key: $CLAVE_K8S" http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /metrics (extracto) ==="
+>> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> 
+>> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
+Forwarding from 127.0.0.1:8080 -> 8000
+Forwarding from [::1]:8080 -> 8000
+=== /health ===
+Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 05:01:54 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+
+{"estado":"ok"}
+=== /api/resumen sin clave (401) ===
+Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 05:01:54 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}
+=== /api/resumen con clave (200) ===
+Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 05:01:54 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}
+=== /metrics (extracto) ===
+Handling connection for 8080
+
+# HELP peticiones_total Peticiones por ruta y codigo
+# TYPE peticiones_total counter
+peticiones_total{codigo="401",ruta="/api/resumen"} 2.0
+
+
+PS C:\xampp\htdocs\Mi_Clinica> $podAEliminar = kubectl get pods -l app=sistema-api -o jsonpath="{.items[0].metadata.name}"
+>> kubectl delete pod $podAEliminar
+>> kubectl get pods -w
+pod "sistema-api-84df9c67dc-sd86c" deleted from default namespace
+NAME                           READY   STATUS    RESTARTS   AGE
+sistema-api-84df9c67dc-csps9   0/1     Running   0          2s
+sistema-api-84df9c67dc-tpvrr   1/1     Running   0          24m
+sistema-api-84df9c67dc-csps9   1/1     Running   0          7s
+sistema-api-84df9c67dc-csps9   1/1     Running   0          7s
+PS C:\xampp\htdocs\Mi_Clinica> kubectl scale deployment sistema-api --replicas=3
+>> kubectl rollout status deployment/sistema-api
+>> kubectl get pods -l app=sistema-api
+>> 
+>> kubectl scale deployment sistema-api --replicas=2
+>> kubectl rollout status deployment/sistema-api
+deployment.apps/sistema-api scaled
+Waiting for deployment "sistema-api" rollout to finish: 2 of 3 updated replicas are available...
+deployment "sistema-api" successfully rolled out
+NAME                           READY   STATUS    RESTARTS   AGE
+sistema-api-84df9c67dc-4ctmf   1/1     Running   0          8s
+sistema-api-84df9c67dc-csps9   1/1     Running   0          33s
+sistema-api-84df9c67dc-tpvrr   1/1     Running   0          24m
+deployment.apps/sistema-api scaled
+deployment "sistema-api" successfully rolled out
+PS C:\xampp\htdocs\Mi_Clinica> 

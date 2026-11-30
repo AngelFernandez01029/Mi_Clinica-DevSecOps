@@ -1,0 +1,30 @@
+﻿package main
+
+import rego.v1
+
+deny contains msg if {
+    some i
+    input[i].Cmd == "from"
+    image := input[i].Value[0]
+    not contains(image, ":")
+    image != "scratch"
+    msg := sprintf("La imagen base '%s' no declara etiqueta de versión", [image])
+}
+
+deny contains msg if {
+    some i
+    input[i].Cmd == "from"
+    endswith(input[i].Value[0], ":latest")
+    msg := "No use la etiqueta :latest en la imagen base"
+}
+
+deny contains msg if {
+    not usuario_sin_privilegios
+    msg := "Defina una instrucción USER distinta de root"
+}
+
+usuario_sin_privilegios if {
+    some i
+    input[i].Cmd == "user"
+    input[i].Value[0] != "root"
+}

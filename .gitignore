@@ -1,0 +1,7 @@
+﻿.env
+servicio/.env
+__pycache__/
+*.py[cod]
+*.phar
+*.tar
+.pytest_cache/
