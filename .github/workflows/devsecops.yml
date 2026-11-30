@@ -18,9 +18,13 @@ jobs:
           fetch-depth: 0
 
       - name: Secretos expuestos (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact
+
+      - name: Politicas como codigo (Conftest)
+        run: |
+          docker run --rm -v "$PWD:/project" openpolicyagent/conftest test servicio/Dockerfile --policy policy/docker
+          docker run --rm -v "$PWD:/project" openpolicyagent/conftest test k8s --policy policy/k8s
 
       - name: SAST (Semgrep)
         continue-on-error: true
