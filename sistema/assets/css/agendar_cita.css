@@ -1,0 +1,196 @@
+/* CSS for agendar_cita.php view */
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f0f2f5;
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  background-color: #fff;
+  padding: 25px 30px;
+  border-radius: 8px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+
+h1 {
+  color: #007bff;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.navegacion-mes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  font-weight: bold;
+}
+
+.navegacion-mes a {
+  color: #007bff;
+  text-decoration: none;
+  padding: 5px 10px;
+  border: 1px solid #007bff;
+  border-radius: 5px;
+  transition: background-color 0.3s ease;
+}
+
+.navegacion-mes a:hover {
+  background-color: #007bff;
+  color: white;
+}
+
+.navegacion-mes span {
+  font-size: 1.1rem;
+  color: #555;
+}
+
+/* Calendar table */
+.calendario {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.calendario th, .calendario td {
+  border: 1px solid #ddd;
+  text-align: center;
+  padding: 10px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.calendario th {
+  background-color: #007bff;
+  color: white;
+}
+
+.calendario td.dia {
+  background-color: #f9f9f9;
+  transition: background-color 0.3s ease;
+}
+
+.calendario td.dia:hover {
+  background-color: #cce5ff;
+}
+
+.calendario td.dia-seleccionado {
+  background-color: #007bff;
+  color: white;
+  font-weight: bold;
+}
+
+.calendario td.dia-deshabilitado {
+  color: #aaa;
+  cursor: not-allowed;
+  background-color: #eee;
+}
+
+/* Form groups */
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 6px;
+  color: #444;
+}
+
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 1rem;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.form-group textarea {
+  min-height: 80px;
+}
+
+/* Button */
+button[type="submit"] {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+button[type="submit"]:hover {
+  background-color: #0056b3;
+}
+
+/* Modal dialogs */
+.modal {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background-color: #fefefe;
+  padding: 20px;
+  border: 1px solid #888;
+  width: 300px;
+  text-align: center;
+  border-radius: 8px;
+}
+
+.alert {
+  max-width: 900px;
+  margin: 15px auto;
+  padding: 15px 20px;
+  border-radius: 6px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.alert.success {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.alert.error {
+  background-color: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .container {
+    padding: 15px 20px;
+  }
+
+  .navegacion-mes {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .calendario th, .calendario td {
+    padding: 8px 0;
+  }
+}

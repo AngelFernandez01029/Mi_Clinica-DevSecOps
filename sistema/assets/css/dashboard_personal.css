@@ -1,0 +1,103 @@
+/* CSS personalizado para dashboard_personal.php */
+
+/* Ajustes generales */
+body {
+  background-color: #f8f9fa;
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+}
+
+/* Sidebar */
+.sidebar {
+  background-color: #343a40;
+  height: 100vh;
+  padding-top: 20px;
+  position: fixed;
+  width: 220px;
+  overflow-y: auto;
+}
+
+.sidebar h3 {
+  color: #fff;
+  margin-bottom: 30px;
+}
+
+.sidebar a {
+  display: block;
+  color: #adb5bd;
+  padding: 12px 20px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: background-color 0.3s ease;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+  background-color: #495057;
+  color: #fff;
+}
+
+/* Contenido principal */
+.content {
+  margin-left: 240px;
+  padding: 20px;
+  min-height: 100vh;
+  background-color: #fff;
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+/* Secciones */
+.section {
+  display: none;
+}
+
+.section.active {
+  display: block;
+}
+
+/* Tablas */
+.table-responsive {
+  margin-bottom: 30px;
+}
+
+.table thead th {
+  background-color: #e9ecef;
+}
+
+.table tbody tr:hover {
+  background-color: #f1f3f5;
+}
+
+/* Formularios */
+.form-label {
+  font-weight: 600;
+}
+
+.btn-primary {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+.btn-primary:hover {
+  background-color: #0b5ed7;
+  border-color: #0a58ca;
+}
+
+/* Alertas */
+.alert {
+  margin-bottom: 20px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  .content {
+    margin-left: 0;
+  }
+}
