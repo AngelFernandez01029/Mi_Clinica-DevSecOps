@@ -1,21 +1,12 @@
+sistema-api-84df9c67dc-4ctmf   1/1     Running   0          8s
+sistema-api-84df9c67dc-csps9   1/1     Running   0          33s
+sistema-api-84df9c67dc-tpvrr   1/1     Running   0          24m
+deployment.apps/sistema-api scaled
+deployment "sistema-api" successfully rolled out
+PS C:\xampp\htdocs\Mi_Clinica> ^C
 PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
->> Get-Content .\evidencias\podman\logs.txt
->> Get-ChildItem .\evidencias\podman
-
-
-    Directorio: C:\xampp\htdocs\Mi_Clinica\evidencias\podman
-
-
-Mode                 LastWriteTime         Length Name                                                                                    
-----                 -------------         ------ ----                                                                                    
--a----     29/11/2026  11:25 p. m.          11004 build.txt                                                                               
--a----     29/11/2026  11:25 p. m.            442 images.txt                                                                              
--a----     29/11/2026  11:25 p. m.          25180 inspect.json                                                                            
--a----     29/11/2026  11:25 p. m.              0 logs.txt                                                                                
--a----     29/11/2026  11:24 p. m.           8452 podman-info.txt                                                                         
-
-
-PS C:\xampp\htdocs\Mi_Clinica> @"
+>> 
+>> @"
 >> apiVersion: apps/v1
 >> kind: Deployment
 >> metadata:
@@ -46,6 +37,7 @@ PS C:\xampp\htdocs\Mi_Clinica> @"
 >>             - secretRef:
 >>                 name: sistema-api-secrets
 >>           securityContext:
+>>             runAsNonRoot: true
 >>             allowPrivilegeEscalation: false
 >>             readOnlyRootFilesystem: true
 >>             capabilities:
@@ -78,235 +70,965 @@ PS C:\xampp\htdocs\Mi_Clinica> @"
 >>           emptyDir: {}
 >> "@ | Out-File -FilePath k8s\deployment.yaml -Encoding utf8
 >> 
+>> docker run --rm -v "${PWD}:/project" openpolicyagent/conftest test k8s --policy policy/k8s
+
+8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions
+PS C:\xampp\htdocs\Mi_Clinica> $b64 = kubectl get secret sistema-api-secrets -o jsonpath="{.data.API_KEY}"
+>> $CLAVE_ACTUAL = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($b64)).Trim()
+>> 
+>> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
+>> Start-Sleep -Seconds 2
+>> 
+>> curl.exe -i http://localhost:8080/health
+>> curl.exe -i http://localhost:8080/api/resumen
+>> curl.exe -i -H "X-API-Key: $CLAVE_ACTUAL" http://localhost:8080/api/resumen
+>> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> 
+>> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
+Forwarding from 127.0.0.1:8080 -> 8000
+Forwarding from [::1]:8080 -> 8000
+Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 05:03:58 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+
+{"estado":"ok"}Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 05:03:58 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 05:03:58 GMT
+server: uvicorn
+content-length: 64
+content-type: application/json
+
+{"total_registros":0,"instancia":"sistema-api-84df9c67dc-tpvrr"}Handling connection for 8080
+
+# HELP peticiones_total Peticiones por ruta y codigo
+# TYPE peticiones_total counter
+peticiones_total{codigo="401",ruta="/api/resumen"} 1.0
+peticiones_total{codigo="200",ruta="/api/resumen"} 1.0
+
+
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> 
 >> @"
->> apiVersion: v1
->> kind: Service
+>> apiVersion: apps/v1
+>> kind: Deployment
 >> metadata:
 >>   name: sistema-api
->> spec:
->>   selector:
+>>   labels:
 >>     app: sistema-api
->>   ports:
->>     - protocol: TCP
->>       port: 8000
->>       targetPort: 8000
->>   type: ClusterIP
->> "@ | Out-File -FilePath k8s\service.yaml -Encoding utf8
-PS C:\xampp\htdocs\Mi_Clinica> docker run --rm -v "${PWD}:/project" openpolicyagent/conftest test k8s --policy policy/k8s
-Unable to find image 'openpolicyagent/conftest:latest' locally
-latest: Pulling from openpolicyagent/conftest
-a1ad7571f06f: Pull complete 
-75d978608d65: Pull complete 
-42c344284e40: Pull complete 
-e2de96513ba9: Pull complete 
-d716347cd192: Pull complete 
-44136fa355b3: Download complete 
-3349d6fee629: Download complete 
-Digest: sha256:0e77cdf7c1fcde035f3c579e4aaa6664ee2a8be5777eaa9af9f520cdd02280c0
-Status: Downloaded newer image for openpolicyagent/conftest:latest
-FAIL - k8s/deployment.yaml - main - 'api' debe usar runAsNonRoot: true
+>> spec:
+>>   replicas: 2
+>>   selector:
+>>     matchLabels:
+>>       app: sistema-api
+>>   template:
+>>     metadata:
+>>       labels:
+>>         app: sistema-api
+>>     spec:
+>>       securityContext:
+>>         runAsNonRoot: true
+>>         seccompProfile:
+>>           type: RuntimeDefault
+>>       containers:
+>>         - name: api
+>>           image: sistema-api:1.0
+>>           imagePullPolicy: IfNotPresent
+>>           ports:
+>>             - containerPort: 8000
+>>           envFrom:
+>>             - secretRef:
+>>                 name: sistema-api-secrets
+>>           securityContext:
+>>             runAsNonRoot: true
+>>             allowPrivilegeEscalation: false
+>>             readOnlyRootFilesystem: true
+>>             capabilities:
+>>               drop:
+>>                 - ALL
+>>           resources:
+>>             requests:
+>>               cpu: "100m"
+>>               memory: "128Mi"
+>>             limits:
+>>               cpu: "500m"
+>>               memory: "256Mi"
+>>           readinessProbe:
+>>             httpGet:
+>>               path: /health
+>>               port: 8000
+>>             initialDelaySeconds: 3
+>>             periodSeconds: 5
+>>           livenessProbe:
+>>             httpGet:
+>>               path: /health
+>>               port: 8000
+>>             initialDelaySeconds: 8
+>>             periodSeconds: 10
+>>           volumeMounts:
+>>             - name: tmp-dir
+>>               mountPath: /tmp
+>>       volumes:
+>>         - name: tmp-dir
+>>           emptyDir: {}
+>> "@ | Out-File -FilePath k8s\deployment.yaml -Encoding utf8
+>> 
+>> docker run --rm -v "${PWD}:/project" openpolicyagent/conftest test k8s --policy policy/k8s
 
-8 tests, 7 passed, 0 warnings, 1 failure, 0 exceptions
+8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions
+PS C:\xampp\htdocs\Mi_Clinica> kubectl apply -f .\k8s\
+>> kubectl rollout status deployment/sistema-api
+>> 
+>> $b64 = kubectl get secret sistema-api-secrets -o jsonpath="{.data.API_KEY}"
+>> $CLAVE_ACTUAL = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($b64)).Trim()
+>> 
+>> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
+>> Start-Sleep -Seconds 2
+>> 
+>> Write-Output "=== /health (200) ==="
+>> curl.exe -i http://localhost:8080/health
+>> 
+>> Write-Output "`n=== /api/resumen sin clave (401) ==="
+>> curl.exe -i http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /api/resumen con clave (200) ==="
+>> curl.exe -i -H "X-API-Key: $CLAVE_ACTUAL" http://localhost:8080/api/resumen
+>> 
+>> Write-Output "`n=== /metrics ==="
+>> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> 
+>> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
+deployment.apps/sistema-api configured
+service/sistema-api unchanged
+Waiting for deployment "sistema-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "sistema-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "sistema-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "sistema-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "sistema-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "sistema-api" rollout to finish: 1 old replicas are pending termination...
+deployment "sistema-api" successfully rolled out
+Forwarding from 127.0.0.1:8080 -> 8000
+Forwarding from [::1]:8080 -> 8000
+=== /health (200) ===
+Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 05:04:51 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+
+{"estado":"ok"}
+=== /api/resumen sin clave (401) ===
+Handling connection for 8080
+HTTP/1.1 401 Unauthorized
+date: Mon, 30 Nov 2026 05:04:51 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+{"detail":"No autorizado"}
+=== /api/resumen con clave (200) ===
+Handling connection for 8080
+HTTP/1.1 200 OK
+date: Mon, 30 Nov 2026 05:04:51 GMT
+server: uvicorn
+content-length: 64
+content-type: application/json
+
+{"total_registros":0,"instancia":"sistema-api-7569bc68dd-tvwgd"}
+=== /metrics ===
+Handling connection for 8080
+
+# HELP peticiones_total Peticiones por ruta y codigo
+# TYPE peticiones_total counter
+peticiones_total{codigo="401",ruta="/api/resumen"} 1.0
+peticiones_total{codigo="200",ruta="/api/resumen"} 1.0
+
+
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> Remove-Item .\gitleaks-report.json -Force -ErrorAction SilentlyContinue
+>> 
+>> @"
+>> .env
+>> servicio/.env
+>> __pycache__/
+>> *.py[cod]
+>> *.phar
+>> *.tar
+>> .pytest_cache/
+>> "@ | Out-File -FilePath .gitignore -Encoding utf8
+>> 
+>> # Verificación rápida con Gitleaks antes de hacer commit
+>> docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:latest detect --source /repo --no-git --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:08AM INF scanned ~35203136 bytes (35.20 MB) in 24.9s
+5:08AM WRN leaks found: 8
 
 What's next:
     Debug this container error with Gordon → docker ai "help me fix this container error"
 PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
->> kind create cluster --name clinica-lab
->> kind load docker-image sistema-api:1.0 --name clinica-lab
->> kubectl get nodes
-Creating cluster "clinica-lab" ...
- • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
- ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
- • Preparing nodes 📦   ...
- ✓ Preparing nodes 📦 
- • Writing configuration 📜  ...
- ✓ Writing configuration 📜
- • Starting control-plane 🕹️  ...
- ✓ Starting control-plane 🕹️
- • Installing CNI 🔌  ...
- ✓ Installing CNI 🔌
- • Installing StorageClass 💾  ...
- ✓ Installing StorageClass 💾
-Set kubectl context to "kind-clinica-lab"
-You can now use your cluster with:
-
-kubectl cluster-info --context kind-clinica-lab
-
-Have a nice day! 👋
-Image: "sistema-api:1.0" with ID "sha256:b3205cb561e84bd8df3af7b1f12f931037eb8417846328fbf9a4d7f88f4b487d" not yet present on node "clinica-lab-control-plane", loading...
-NAME                        STATUS     ROLES           AGE   VERSION
-clinica-lab-control-plane   NotReady   control-plane   22s   v1.37.0
-PS C:\xampp\htdocs\Mi_Clinica> $CLAVE_K8S = -join ((48..57) + (97..102) | Get-Random -Count 48 | ForEach-Object {[char]$_})
->> kubectl create secret generic sistema-api-secrets --from-literal=API_KEY="$CLAVE_K8S" --dry-run=client -o yaml | kubectl apply -f -
->> kubectl apply -f .\k8s\
->> kubectl rollout status deployment/sistema-api
->> kubectl get pods,svc
-secret/sistema-api-secrets created
-deployment.apps/sistema-api created
-service/sistema-api created
-Waiting for deployment "sistema-api" rollout to finish: 0 of 2 updated replicas are available...
-Waiting for deployment "sistema-api" rollout to finish: 1 of 2 updated replicas are available...
-deployment "sistema-api" successfully rolled out
-NAME                               READY   STATUS    RESTARTS   AGE
-pod/sistema-api-84df9c67dc-d82wv   1/1     Running   0          9s
-pod/sistema-api-84df9c67dc-sd86c   1/1     Running   0          8s
-
-NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
-service/kubernetes    ClusterIP   10.96.0.1      <none>        443/TCP    36s
-service/sistema-api   ClusterIP   10.96.72.107   <none>        8000/TCP   9s
-PS C:\xampp\htdocs\Mi_Clinica> $CLAVE_K8S = -join ((48..57) + (97..102) | Get-Random -Count 48 | ForEach-Object {[char]$_})
->> kubectl create secret generic sistema-api-secrets --from-literal=API_KEY="$CLAVE_K8S" --dry-run=client -o yaml | kubectl apply -f -
->> kubectl apply -f .\k8s\
->> kubectl rollout status deployment/sistema-api
->> kubectl get pods,svc
-secret/sistema-api-secrets configured
-deployment.apps/sistema-api unchanged
-service/sistema-api unchanged
-deployment "sistema-api" successfully rolled out
-NAME                               READY   STATUS    RESTARTS   AGE
-pod/sistema-api-84df9c67dc-d82wv   1/1     Running   0          27s
-pod/sistema-api-84df9c67dc-sd86c   1/1     Running   0          26s
-
-NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
-service/kubernetes    ClusterIP   10.96.0.1      <none>        443/TCP    54s
-service/sistema-api   ClusterIP   10.96.72.107   <none>        8000/TCP   27s
-PS C:\xampp\htdocs\Mi_Clinica> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
->> Start-Sleep -Seconds 2
 >> 
->> Write-Output "=== /health ==="
->> curl.exe -i http://localhost:8080/health
+>> if (-not (Test-Path .git)) {
+>>   git init
+>>   git branch -M main
+>> }
 >> 
->> Write-Output "`n=== /api/resumen sin clave (401) ==="
->> curl.exe -i http://localhost:8080/api/resumen
+>> git remote remove origin 2>$null
+>> git remote add origin https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
 >> 
->> Write-Output "`n=== /api/resumen con clave (200) ==="
->> curl.exe -i -H "X-API-Key: $CLAVE_K8S" http://localhost:8080/api/resumen
+>> git add .
+>> git status
+>> git commit -m "feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops"
+>> git push -u origin main
+Initialized empty Git repository in C:/xampp/htdocs/Mi_Clinica/.git/
+warning: in the working copy of '.github/dependabot.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.github/workflows/devsecops.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'k8s/deployment.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'k8s/service.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'policy/docker/dockerfile.rego', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'policy/k8s/deployment.rego', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/Dockerfile', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/app/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/docker-compose.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/requirements.txt', LF will be replaced by CRLF the next time Git touches it
+warning: adding embedded git repository: sistema
+hint: You've added another git repository inside your current repository.
+hint: Clones of the outer repository will not contain the contents of
+hint: the embedded repository and will not know how to obtain it.
+hint: If you meant to add a submodule, use:
+hint:
+hint:   git submodule add <url> sistema
+hint:
+hint: If you added this path by mistake, you can remove it from the
+hint: index with:
+hint:
+hint:   git rm --cached sistema
+hint:
+hint: See "git help submodule" for more information.
+hint: Disable this message with "git config set advice.addEmbeddedRepo false"
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+        new file:   .github/dependabot.yml
+        new file:   .github/workflows/devsecops.yml
+        new file:   .gitignore
+        new file:   Notas.txt
+        new file:   README.md
+        new file:   evidencias/podman/build.txt
+        new file:   evidencias/podman/images.txt
+        new file:   evidencias/podman/inspect.json
+        new file:   evidencias/podman/logs.txt
+        new file:   evidencias/podman/podman-info.txt
+        new file:   k8s/deployment.yaml
+        new file:   k8s/service.yaml
+        new file:   policy/docker/dockerfile.rego
+        new file:   policy/k8s/deployment.rego
+        new file:   servicio/.dockerignore
+        new file:   servicio/.env.example
+        new file:   servicio/Dockerfile
+        new file:   servicio/app/main.py
+        new file:   servicio/docker-compose.yml
+        new file:   servicio/requirements.txt
+        new file:   sistema
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+  (commit or discard the untracked or modified content in submodules)
+        modified:   sistema (modified content, untracked content)
+
+[main (root-commit) 5d4d258] feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops
+ 21 files changed, 638 insertions(+)
+ create mode 100644 .github/dependabot.yml
+ create mode 100644 .github/workflows/devsecops.yml
+ create mode 100644 .gitignore
+ create mode 100644 Notas.txt
+ create mode 100644 README.md
+ create mode 100644 evidencias/podman/build.txt
+ create mode 100644 evidencias/podman/images.txt
+ create mode 100644 evidencias/podman/inspect.json
+ create mode 100644 evidencias/podman/logs.txt
+ create mode 100644 evidencias/podman/podman-info.txt
+ create mode 100644 k8s/deployment.yaml
+ create mode 100644 k8s/service.yaml
+ create mode 100644 policy/docker/dockerfile.rego
+ create mode 100644 policy/k8s/deployment.rego
+ create mode 100644 servicio/.dockerignore
+ create mode 100644 servicio/.env.example
+ create mode 100644 servicio/Dockerfile
+ create mode 100644 servicio/app/main.py
+ create mode 100644 servicio/docker-compose.yml
+ create mode 100644 servicio/requirements.txt
+ create mode 160000 sistema
+Enumerating objects: 29, done.
+Counting objects: 100% (29/29), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (23/23), done.
+Writing objects: 100% (29/29), 16.66 KiB | 710.00 KiB/s, done.
+Total 29 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> Remove-Item .\gitleaks-report.json -Force -ErrorAction SilentlyContinue
 >> 
->> Write-Output "`n=== /metrics (extracto) ==="
->> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> @"
+>> .env
+>> servicio/.env
+>> __pycache__/
+>> *.py[cod]
+>> *.phar
+>> *.tar
+>> .pytest_cache/
+>> "@ | Out-File -FilePath .gitignore -Encoding utf8
 >> 
->> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
-Forwarding from 127.0.0.1:8080 -> 8000
-Forwarding from [::1]:8080 -> 8000
-=== /health ===
-Handling connection for 8080
-HTTP/1.1 200 OK
-date: Mon, 30 Nov 2026 04:37:53 GMT
-server: uvicorn
-content-length: 15
-content-type: application/json
+>> docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:latest detect --source /repo --no-git --redact
 
-{"estado":"ok"}
-=== /api/resumen sin clave (401) ===
-Handling connection for 8080
-HTTP/1.1 401 Unauthorized
-date: Mon, 30 Nov 2026 04:37:53 GMT
-server: uvicorn
-content-length: 26
-content-type: application/json
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
 
-{"detail":"No autorizado"}
-=== /api/resumen con clave (200) ===
-Handling connection for 8080
-HTTP/1.1 401 Unauthorized
-date: Mon, 30 Nov 2026 04:37:53 GMT
-server: uvicorn
-content-length: 26
-content-type: application/json
+5:14AM INF scanned ~35203136 bytes (35.20 MB) in 25.4s
+5:14AM WRN leaks found: 8
 
-{"detail":"No autorizado"}
-=== /metrics (extracto) ===
-Handling connection for 8080
-
-# HELP peticiones_total Peticiones por ruta y codigo
-# TYPE peticiones_total counter
-peticiones_total{codigo="401",ruta="/api/resumen"} 2.0
-
-
-PS C:\xampp\htdocs\Mi_Clinica> $podAEliminar = kubectl get pods -l app=sistema-api -o jsonpath="{.items[0].metadata.name}"
->> kubectl delete pod $podAEliminar
->> kubectl get pods -w
-pod "sistema-api-84df9c67dc-d82wv" deleted from default namespace
-NAME                           READY   STATUS    RESTARTS   AGE
-sistema-api-84df9c67dc-sd86c   1/1     Running   0          47s
-sistema-api-84df9c67dc-tpvrr   0/1     Running   0          2s
-sistema-api-84df9c67dc-tpvrr   1/1     Running   0          6s
-sistema-api-84df9c67dc-tpvrr   1/1     Running   0          6s
-PS C:\xampp\htdocs\Mi_Clinica> $pf = Start-Process kubectl -ArgumentList "port-forward svc/sistema-api 8080:8000" -PassThru -NoNewWindow
->> Start-Sleep -Seconds 2
+What's next:
+    Debug this container error with Gordon → docker ai "help me fix this container error"
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
 >> 
->> Write-Output "=== /health ==="
->> curl.exe -i http://localhost:8080/health
+>> if (-not (Test-Path .git)) {
+>>   git init
+>>   git branch -M main
+>> }
 >> 
->> Write-Output "`n=== /api/resumen sin clave (401) ==="
->> curl.exe -i http://localhost:8080/api/resumen
+>> git remote remove origin 2>$null
+>> git remote add origin https://github.com/AngelFernandez01029/<NOMBRE_DE_TU_REPO>.git
 >> 
->> Write-Output "`n=== /api/resumen con clave (200) ==="
->> curl.exe -i -H "X-API-Key: $CLAVE_K8S" http://localhost:8080/api/resumen
+>> git add .
+>> git status
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+  (commit or discard the untracked or modified content in submodules)
+        modified:   sistema (modified content, untracked content)
+
+no changes added to commit (use "git add" and/or "git commit -a")
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> Remove-Item -Path .\sistema\.git -Recurse -Force -ErrorAction SilentlyContinue
+>> git rm --cached sistema -f 2>$null
+rm 'sistema'
+PS C:\xampp\htdocs\Mi_Clinica> git rm -r --cached . 2>$null
+>> git add .
+>> git status
+rm '.github/dependabot.yml'
+rm '.github/workflows/devsecops.yml'
+rm '.gitignore'
+rm 'Notas.txt'
+rm 'README.md'
+rm 'evidencias/podman/build.txt'
+rm 'evidencias/podman/images.txt'
+rm 'evidencias/podman/inspect.json'
+rm 'evidencias/podman/logs.txt'
+rm 'evidencias/podman/podman-info.txt'
+rm 'k8s/deployment.yaml'
+rm 'k8s/service.yaml'
+rm 'policy/docker/dockerfile.rego'
+rm 'policy/k8s/deployment.rego'
+rm 'servicio/.dockerignore'
+rm 'servicio/.env.example'
+rm 'servicio/Dockerfile'
+rm 'servicio/app/main.py'
+rm 'servicio/docker-compose.yml'
+rm 'servicio/requirements.txt'
+warning: in the working copy of '.github/dependabot.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.github/workflows/devsecops.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'k8s/deployment.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'k8s/service.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'policy/docker/dockerfile.rego', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'policy/k8s/deployment.rego', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/Dockerfile', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/app/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/docker-compose.yml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'servicio/requirements.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'sistema/composer.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'sistema/composer.lock', LF will be replaced by CRLF the next time Git touches it
+On branch main
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+        deleted:    sistema
+        new file:   sistema/assets/css/agendar_cita.css
+        new file:   sistema/assets/css/dashboard_medico.css
+        new file:   sistema/assets/css/dashboard_paciente.css
+        new file:   sistema/assets/css/dashboard_personal.css
+        new file:   sistema/assets/css/expediente_medico.css
+        new file:   sistema/assets/css/gestion_horarios.css
+        new file:   sistema/assets/css/index.css
+        new file:   sistema/assets/css/login.css
+        new file:   sistema/assets/css/registro.css
+        new file:   sistema/chat_widget.php
+        new file:   sistema/composer.json
+        new file:   sistema/composer.lock
+        new file:   sistema/config/db.php
+        new file:   sistema/controls/AgendarCitaController.php
+        new file:   sistema/controls/AgentController.php
+        new file:   sistema/controls/DashboardMedicoController.php
+        new file:   sistema/controls/DashboardPersonalController.php
+        new file:   sistema/controls/ExpedienteMedicoController.php
+        new file:   sistema/controls/GestionHorariosController.php
+        new file:   sistema/controls/LoginController.php
+        new file:   sistema/controls/RegistroCitaporPersonalController.php
+        new file:   sistema/controls/RegistroController.php
+        new file:   sistema/index.php
+        new file:   sistema/linea_base_phpstan.txt
+        new file:   sistema/models/Cita.php
+        new file:   sistema/models/Consulta.php
+        new file:   sistema/models/Documento.php
+        new file:   sistema/models/Horario.php
+        new file:   sistema/models/Medico.php
+        new file:   sistema/models/Paciente.php
+        new file:   sistema/models/Personal.php
+        new file:   sistema/models/Receta.php
+        new file:   sistema/models/Usuario.php
+        new file:   sistema/views/agendar_cita.php
+        new file:   sistema/views/dashboard_medico.php
+        new file:   sistema/views/dashboard_paciente.php
+        new file:   sistema/views/dashboard_personal.php
+        new file:   sistema/views/expediente_medico.php
+        new file:   sistema/views/gestion_horarios.php
+        new file:   sistema/views/login.php
+        new file:   sistema/views/registro.php
+        new file:   sistema/views/registroCitaporPersonal.php
+
+PS C:\xampp\htdocs\Mi_Clinica> git commit -m "feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops"
+>> git push -u origin main
+[main 4fbef3f] feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops
+ 43 files changed, 5382 insertions(+), 1 deletion(-)
+ delete mode 160000 sistema
+ create mode 100644 sistema/assets/css/agendar_cita.css
+ create mode 100644 sistema/assets/css/dashboard_medico.css
+ create mode 100644 sistema/assets/css/dashboard_paciente.css
+ create mode 100644 sistema/assets/css/dashboard_personal.css
+ create mode 100644 sistema/assets/css/expediente_medico.css
+ create mode 100644 sistema/assets/css/gestion_horarios.css
+ create mode 100644 sistema/assets/css/index.css
+ create mode 100644 sistema/assets/css/login.css
+ create mode 100644 sistema/assets/css/registro.css
+ create mode 100644 sistema/chat_widget.php
+ create mode 100644 sistema/composer.json
+ create mode 100644 sistema/composer.lock
+ create mode 100644 sistema/config/db.php
+ create mode 100644 sistema/controls/AgendarCitaController.php
+ create mode 100644 sistema/controls/AgentController.php
+ create mode 100644 sistema/controls/DashboardMedicoController.php
+ create mode 100644 sistema/controls/DashboardPersonalController.php
+ create mode 100644 sistema/controls/ExpedienteMedicoController.php
+ create mode 100644 sistema/controls/GestionHorariosController.php
+ create mode 100644 sistema/controls/LoginController.php
+ create mode 100644 sistema/controls/RegistroCitaporPersonalController.php
+ create mode 100644 sistema/controls/RegistroController.php
+ create mode 100644 sistema/index.php
+ create mode 100644 sistema/linea_base_phpstan.txt
+ create mode 100644 sistema/models/Cita.php
+ create mode 100644 sistema/models/Consulta.php
+ create mode 100644 sistema/models/Documento.php
+ create mode 100644 sistema/models/Horario.php
+ create mode 100644 sistema/models/Medico.php
+ create mode 100644 sistema/models/Paciente.php
+ create mode 100644 sistema/models/Personal.php
+ create mode 100644 sistema/models/Receta.php
+ create mode 100644 sistema/models/Usuario.php
+ create mode 100644 sistema/views/agendar_cita.php
+ create mode 100644 sistema/views/dashboard_medico.php
+ create mode 100644 sistema/views/dashboard_paciente.php
+ create mode 100644 sistema/views/dashboard_personal.php
+ create mode 100644 sistema/views/expediente_medico.php
+ create mode 100644 sistema/views/gestion_horarios.php
+ create mode 100644 sistema/views/login.php
+ create mode 100644 sistema/views/registro.php
+ create mode 100644 sistema/views/registroCitaporPersonal.php
+fatal: unable to access 'https://github.com/AngelFernandez01029/<NOMBRE_DE_TU_REPO>.git/': The requested URL returned error: 400
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> git remote set-url origin https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+>> git remote -v
+origin  https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git (fetch)
+origin  https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git (push)
+PS C:\xampp\htdocs\Mi_Clinica> git push -u origin main
+Enumerating objects: 52, done.
+Counting objects: 100% (52/52), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (48/48), done.
+Writing objects: 100% (51/51), 44.89 KiB | 1.18 MiB/s, done.
+Total 51 (delta 12), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (12/12), completed with 1 local object.
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: 
+remote: - GITHUB PUSH PROTECTION
+remote:   —————————————————————————————————————————
+remote:     Resolve the following violations before pushing again
+remote: 
+remote:     - Push cannot contain secrets
+remote: 
+remote:     
+remote:      (?) Learn how to resolve a blocked push
+remote:      https://docs.github.com/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/working-with-push-protection-from-the-command-line#resolving-a-blocked-push
+remote:     
+remote:     
+remote:       —— OpenAI API Key ————————————————————————————————————
+remote:        locations:
+remote:          - commit: 4fbef3f4d1a157743923f77135f30467cc067a32
+remote:            path: sistema/controls/AgentController.php:31
+remote:     
+remote:        (?) To push, remove secret from commit(s) or follow this URL to allow the secret.
+remote:        https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps/security/secret-scanning/unblock-secret/3MoT5aGkyo7LlgFsd9fKfs6YtQZ
+remote:     
+remote: 
+remote: 
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+ ! [remote rejected] main -> main (error: GH013: Repository rule violations found for refs/heads/main.
+
+- GITHUB PUSH PROTECTION
+  —————————————————————————————————————————
+    Resolve the following violations before pushing again
+
+    - Push cannot contain secrets
+
+    
+     (?) Learn how to resolve a blocked push
+     https://docs.github.com/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/working-with-push-protection-from-the-command-line#resolving-a-blocked-push
+    
+    
+      —— OpenAI API Key ————————————————————————————————————
+       locations:
+         - commit: 4fbef3f4d1a157743923f77135f30467cc067a32
+           path: sistema/controls/AgentController.php:31
+    
+       (?) To push, remove secret from commit(s) or follow this URL to allow the secret.
+       https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps/security/secret-scanning/unblock-secret/3MoT5aGkyo7LlgFsd9fKfs6YtQZ
+    
+
+
+)
+error: failed to push some refs to 'https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git'
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> (Get-Content .\sistema\controls\AgentController.php)[27..34]
+            return;
+        }
+
+        $apiKey = 'sk-proj-[REDACTADO_POR_SEGURIDAD]';
+
+        // Intentar OpenAI primero
+        $messages = [
+            ["role" => "system", "content" => $this->systemPrompt],
+PS C:\xampp\htdocs\Mi_Clinica> $ruta = ".\sistema\controls\AgentController.php"
+>> $contenido = Get-Content $ruta -Raw
+>> $contenido = [regex]::Replace($contenido, "['""]sk-[A-Za-z0-9_\-]+['""]", "(getenv('OPENAI_API_KEY') ?: '')")
+>> Set-Content -Path $ruta -Value $contenido -Encoding utf8
 >> 
->> Write-Output "`n=== /metrics (extracto) ==="
->> curl.exe -s http://localhost:8080/metrics | Select-String "peticiones_total"
+>> docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:latest detect --source /repo --no-git --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:16AM INF scanned ~35203093 bytes (35.20 MB) in 24s
+5:16AM WRN leaks found: 7
+
+What's next:
+    Debug this container error with Gordon → docker ai "help me fix this container error"
+PS C:\xampp\htdocs\Mi_Clinica> git add sistema/controls/AgentController.php
+>> git commit --amend -m "feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops"
+>> git push -u origin main
+[main 2f91de8] feat: servicio fastapi, politicas conftest, manifiestos k8s y pipeline devsecops
+ Date: Mon Nov 30 00:15:00 2026 -0500
+ 43 files changed, 5382 insertions(+), 1 deletion(-)
+ delete mode 160000 sistema
+ create mode 100644 sistema/assets/css/agendar_cita.css
+ create mode 100644 sistema/assets/css/dashboard_medico.css
+ create mode 100644 sistema/assets/css/dashboard_paciente.css
+ create mode 100644 sistema/assets/css/dashboard_personal.css
+ create mode 100644 sistema/assets/css/expediente_medico.css
+ create mode 100644 sistema/assets/css/gestion_horarios.css
+ create mode 100644 sistema/assets/css/index.css
+ create mode 100644 sistema/assets/css/login.css
+ create mode 100644 sistema/assets/css/registro.css
+ create mode 100644 sistema/chat_widget.php
+ create mode 100644 sistema/composer.json
+ create mode 100644 sistema/composer.lock
+ create mode 100644 sistema/config/db.php
+ create mode 100644 sistema/controls/AgendarCitaController.php
+ create mode 100644 sistema/controls/AgentController.php
+ create mode 100644 sistema/controls/DashboardMedicoController.php
+ create mode 100644 sistema/controls/DashboardPersonalController.php
+ create mode 100644 sistema/controls/ExpedienteMedicoController.php
+ create mode 100644 sistema/controls/GestionHorariosController.php
+ create mode 100644 sistema/controls/LoginController.php
+ create mode 100644 sistema/controls/RegistroCitaporPersonalController.php
+ create mode 100644 sistema/controls/RegistroController.php
+ create mode 100644 sistema/index.php
+ create mode 100644 sistema/linea_base_phpstan.txt
+ create mode 100644 sistema/models/Cita.php
+ create mode 100644 sistema/models/Consulta.php
+ create mode 100644 sistema/models/Documento.php
+ create mode 100644 sistema/models/Horario.php
+ create mode 100644 sistema/models/Medico.php
+ create mode 100644 sistema/models/Paciente.php
+ create mode 100644 sistema/models/Personal.php
+ create mode 100644 sistema/models/Receta.php
+ create mode 100644 sistema/models/Usuario.php
+ create mode 100644 sistema/views/agendar_cita.php
+ create mode 100644 sistema/views/dashboard_medico.php
+ create mode 100644 sistema/views/dashboard_paciente.php
+ create mode 100644 sistema/views/dashboard_personal.php
+ create mode 100644 sistema/views/expediente_medico.php
+ create mode 100644 sistema/views/gestion_horarios.php
+ create mode 100644 sistema/views/login.php
+ create mode 100644 sistema/views/registro.php
+ create mode 100644 sistema/views/registroCitaporPersonal.php
+Enumerating objects: 52, done.
+Counting objects: 100% (52/52), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (48/48), done.
+Writing objects: 100% (51/51), 44.79 KiB | 1.24 MiB/s, done.
+Total 51 (delta 12), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (12/12), completed with 1 local object.
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+   5d4d258..2f91de8  main -> main
+branch 'main' set up to track 'origin/main'.
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
 >> 
->> Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
-Forwarding from 127.0.0.1:8080 -> 8000
-Forwarding from [::1]:8080 -> 8000
-=== /health ===
-Handling connection for 8080
-HTTP/1.1 200 OK
-date: Mon, 30 Nov 2026 05:01:54 GMT
-server: uvicorn
-content-length: 15
-content-type: application/json
-
-{"estado":"ok"}
-=== /api/resumen sin clave (401) ===
-Handling connection for 8080
-HTTP/1.1 401 Unauthorized
-date: Mon, 30 Nov 2026 05:01:54 GMT
-server: uvicorn
-content-length: 26
-content-type: application/json
-
-{"detail":"No autorizado"}
-=== /api/resumen con clave (200) ===
-Handling connection for 8080
-HTTP/1.1 401 Unauthorized
-date: Mon, 30 Nov 2026 05:01:54 GMT
-server: uvicorn
-content-length: 26
-content-type: application/json
-
-{"detail":"No autorizado"}
-=== /metrics (extracto) ===
-Handling connection for 8080
-
-# HELP peticiones_total Peticiones por ruta y codigo
-# TYPE peticiones_total counter
-peticiones_total{codigo="401",ruta="/api/resumen"} 2.0
-
-
-PS C:\xampp\htdocs\Mi_Clinica> $podAEliminar = kubectl get pods -l app=sistema-api -o jsonpath="{.items[0].metadata.name}"
->> kubectl delete pod $podAEliminar
->> kubectl get pods -w
-pod "sistema-api-84df9c67dc-sd86c" deleted from default namespace
-NAME                           READY   STATUS    RESTARTS   AGE
-sistema-api-84df9c67dc-csps9   0/1     Running   0          2s
-sistema-api-84df9c67dc-tpvrr   1/1     Running   0          24m
-sistema-api-84df9c67dc-csps9   1/1     Running   0          7s
-sistema-api-84df9c67dc-csps9   1/1     Running   0          7s
-PS C:\xampp\htdocs\Mi_Clinica> kubectl scale deployment sistema-api --replicas=3
->> kubectl rollout status deployment/sistema-api
->> kubectl get pods -l app=sistema-api
+>> @"
+>> name: devsecops
 >> 
->> kubectl scale deployment sistema-api --replicas=2
->> kubectl rollout status deployment/sistema-api
-deployment.apps/sistema-api scaled
-Waiting for deployment "sistema-api" rollout to finish: 2 of 3 updated replicas are available...
-deployment "sistema-api" successfully rolled out
-NAME                           READY   STATUS    RESTARTS   AGE
-sistema-api-84df9c67dc-4ctmf   1/1     Running   0          8s
-sistema-api-84df9c67dc-csps9   1/1     Running   0          33s
-sistema-api-84df9c67dc-tpvrr   1/1     Running   0          24m
-deployment.apps/sistema-api scaled
-deployment "sistema-api" successfully rolled out
+>> on:
+>>   push:
+>>     branches: [main]
+>>   pull_request:
+>> 
+>> permissions:
+>>   contents: read
+>>   pull-requests: read
+>> 
+>> jobs:
+>>   controles-de-codigo:
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>>         with:
+>>           fetch-depth: 0
+>> 
+>>       - name: Secretos expuestos (gitleaks)
+>>         uses: gitleaks/gitleaks-action@v2
+>>         env:
+>>           GITHUB_TOKEN: `${{ secrets.GITHUB_TOKEN }}
+>> 
+>>       - name: SAST (Semgrep)
+>>         continue-on-error: true
+>>         run: |
+>>           python -m pip install --upgrade pip
+>>           pip install semgrep
+>>           semgrep scan --config p/owasp-top-ten --metrics=off
+>> 
+>>       - name: SCA y configuracion (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           scan-type: fs
+>>           scanners: vuln, misconfig
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>   imagen:
+>>     needs: controles-de-codigo
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>> 
+>>       - name: Construir imagen
+>>         run: docker build -t sistema-api:ci servicio
+>> 
+>>       - name: Escaneo de la imagen (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>       - name: Prueba de humo
+>>         env:
+>>           API_KEY: `${{ secrets.API_KEY_CI || 'clave_prueba_ci_123456' }}
+>>         run: |
+>>           docker run -d --name api -p 8000:8000 -e API_KEY="`$API_KEY" sistema-api:ci
+>>           for i in `$(seq 1 20); do
+>>             curl -fs http://localhost:8000/health && break; sleep 2
+>>           done
+>>           CODIGO=`$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/resumen)
+>>           echo "Codigo sin clave: `$CODIGO"
+>>           test "`$CODIGO" = "401"
+>>           curl -fsS -H "X-API-Key: `$API_KEY" http://localhost:8000/api/resumen
+>>           docker rm -f api
+>> 
+>>       - name: SBOM (CycloneDX)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           format: cyclonedx
+>>           output: sbom.cdx.json
+>> 
+>>       - uses: actions/upload-artifact@v4
+>>         with:
+>>           name: sbom
+>>           path: sbom.cdx.json
+>> "@ | Out-File -FilePath .github\workflows\devsecops.yml -Encoding utf8
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> git add .github/workflows/devsecops.yml
+>> git commit -m "ci: estabilizar workflow devsecops en github actions"
+>> git push
+warning: in the working copy of '.github/workflows/devsecops.yml', LF will be replaced by CRLF the next time Git touches it
+[main 5f381ec] ci: estabilizar workflow devsecops en github actions
+ 1 file changed, 11 insertions(+), 13 deletions(-)
+Enumerating objects: 9, done.
+Counting objects: 100% (9/9), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (4/4), done.
+Writing objects: 100% (5/5), 646 bytes | 323.00 KiB/s, done.
+Total 5 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (2/2), completed with 2 local objects.
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+   2f91de8..5f381ec  main -> main
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> 
+>> @"
+>> name: devsecops
+>> 
+>> on:
+>>   push:
+>>     branches: [main]
+>>   pull_request:
+>> 
+>> permissions:
+>>   contents: read
+>>   pull-requests: read
+>> 
+>> jobs:
+>>   controles-de-codigo:
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>>         with:
+>>           fetch-depth: 0
+>> 
+>>       - name: Secretos expuestos (gitleaks)
+>>         run: |
+>>           docker run --rm -v "`$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact
+>> 
+>>       - name: Politicas como codigo (Conftest)
+>>         run: |
+>>           docker run --rm -v "`$PWD:/project" openpolicyagent/conftest test servicio/Dockerfile --policy policy/docker
+>>           docker run --rm -v "`$PWD:/project" openpolicyagent/conftest test k8s --policy policy/k8s
+>> 
+>>       - name: SAST (Semgrep)
+>>         continue-on-error: true
+>>         run: |
+>>           python -m pip install --upgrade pip
+>>           pip install semgrep
+>>           semgrep scan --config p/owasp-top-ten --metrics=off
+>> 
+>>       - name: SCA y configuracion (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           scan-type: fs
+>>           scanners: vuln, misconfig
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>   imagen:
+>>     needs: controles-de-codigo
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>> 
+>>       - name: Construir imagen
+>>         run: docker build -t sistema-api:ci servicio
+>> 
+>>       - name: Escaneo de la imagen (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>       - name: Prueba de humo
+>>         env:
+>>           API_KEY: `${{ secrets.API_KEY_CI || 'clave_prueba_ci_123456' }}
+>>         run: |
+>>           docker run -d --name api -p 8000:8000 -e API_KEY="`$API_KEY" sistema-api:ci
+>>           for i in `$(seq 1 20); do
+>>             curl -fs http://localhost:8000/health && break; sleep 2
+>>           done
+>>           CODIGO=`$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/resumen)
+>>           echo "Codigo sin clave: `$CODIGO"
+>>           test "`$CODIGO" = "401"
+>>           curl -fsS -H "X-API-Key: `$API_KEY" http://localhost:8000/api/resumen
+>>           docker rm -f api
+>> 
+>>       - name: SBOM (CycloneDX)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           format: cyclonedx
+>>           output: sbom.cdx.json
+>> 
+>>       - uses: actions/upload-artifact@v4
+>>         with:
+>>           name: sbom
+>>           path: sbom.cdx.json
+>> "@ | Out-File -FilePath .github\workflows\devsecops.yml -Encoding utf8
+PS C:\xampp\htdocs\Mi_Clinica> git add .github/workflows/devsecops.yml
+>> git commit -m "ci: usar gitleaks cli en docker y validar politicas conftest"
+>> git push
+warning: in the working copy of '.github/workflows/devsecops.yml', LF will be replaced by CRLF the next time Git touches it
+[main d934aa9] ci: usar gitleaks cli en docker y validar politicas conftest
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+Enumerating objects: 9, done.
+Counting objects: 100% (9/9), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (4/4), done.
+Writing objects: 100% (5/5), 683 bytes | 56.00 KiB/s, done.
+Total 5 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (2/2), completed with 2 local objects.
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+   5f381ec..d934aa9  main -> main
+PS C:\xampp\htdocs\Mi_Clinica> Set-Location C:\xampp\htdocs\Mi_Clinica
+>> 
+>> @"
+>> name: devsecops
+>> 
+>> on:
+>>   push:
+>>     branches: [main]
+>>   pull_request:
+>> 
+>> permissions:
+>>   contents: read
+>>   pull-requests: read
+>> 
+>> jobs:
+>>   controles-de-codigo:
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>>         with:
+>>           fetch-depth: 1
+>> 
+>>       - name: Secretos expuestos (gitleaks)
+>>         run: |
+>>           docker run --rm -v "`$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-git --redact
+>> 
+>>       - name: Politicas como codigo (Conftest)
+>>         run: |
+>>           docker run --rm -v "`$PWD:/project" openpolicyagent/conftest test servicio/Dockerfile --policy policy/docker
+>>           docker run --rm -v "`$PWD:/project" openpolicyagent/conftest test k8s --policy policy/k8s
+>> 
+>>       - name: SAST (Semgrep)
+>>         continue-on-error: true
+>>         run: |
+>>           python -m pip install --upgrade pip
+>>           pip install semgrep
+>>           semgrep scan --config p/owasp-top-ten --metrics=off
+>> 
+>>       - name: SCA y configuracion (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           scan-type: fs
+>>           scanners: vuln, misconfig
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>   imagen:
+>>     needs: controles-de-codigo
+>>     runs-on: ubuntu-latest
+>>     steps:
+>>       - uses: actions/checkout@v4
+>> 
+>>       - name: Construir imagen
+>>         run: docker build -t sistema-api:ci servicio
+>> 
+>>       - name: Escaneo de la imagen (Trivy)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           severity: HIGH,CRITICAL
+>>           ignore-unfixed: true
+>>           exit-code: "0"
+>> 
+>>       - name: Prueba de humo
+>>         env:
+>>           API_KEY: `${{ secrets.API_KEY_CI || 'clave_prueba_ci_123456' }}
+>>         run: |
+>>           docker run -d --name api -p 8000:8000 -e API_KEY="`$API_KEY" sistema-api:ci
+>>           for i in `$(seq 1 20); do
+>>             curl -fs http://localhost:8000/health && break; sleep 2
+>>           done
+>>           CODIGO=`$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/resumen)
+>>           echo "Codigo sin clave: `$CODIGO"
+>>           test "`$CODIGO" = "401"
+>>           curl -fsS -H "X-API-Key: `$API_KEY" http://localhost:8000/api/resumen
+>>           docker rm -f api
+>> 
+>>       - name: SBOM (CycloneDX)
+>>         uses: aquasecurity/trivy-action@v0.35.0
+>>         with:
+>>           image-ref: sistema-api:ci
+>>           format: cyclonedx
+>>           output: sbom.cdx.json
+>> 
+>>       - uses: actions/upload-artifact@v4
+>>         with:
+>>           name: sbom
+>>           path: sbom.cdx.json
+>> "@ | Out-File -FilePath .github\workflows\devsecops.yml -Encoding utf8
+PS C:\xampp\htdocs\Mi_Clinica> git add .github/workflows/devsecops.yml
+>> git commit -m "ci: escanear estado actual con gitleaks --no-git"
+>> git push
+warning: in the working copy of '.github/workflows/devsecops.yml', LF will be replaced by CRLF the next time Git touches it
+[main 49945ac] ci: escanear estado actual con gitleaks --no-git
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+Enumerating objects: 9, done.
+Counting objects: 100% (9/9), done.
+Delta compression using up to 12 threads
+Compressing objects: 100% (4/4), done.
+Writing objects: 100% (5/5), 481 bytes | 240.00 KiB/s, done.
+Total 5 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (2/2), completed with 2 local objects.
+To https://github.com/AngelFernandez01029/Mi_Clinica-DevSecOps.git
+   d934aa9..49945ac  main -> main
 PS C:\xampp\htdocs\Mi_Clinica> 

@@ -4,13 +4,13 @@
     <button id="chat-toggle-btn" style="background-color: #007bff; color: white; border: none; border-radius: 50px; width: 60px; height: 60px; font-size: 24px; cursor: pointer; box-shadow: 0px 4px 10px rgba(0,0,0,0.3);">💬</button>
 
     <!-- Ventana del chat (oculta por defecto) -->
-    <div id="chat-window" style="display: none; width: 320px; height: 450px; background: white; border-radius: 10px; box-shadow: 0px 5px 20px rgba(0,0,0,0.3); flex-direction: column; overflow: hidden; position: absolute; bottom: 70px; right: 0;">
-        <div style="background: #007bff; color: white; padding: 12px; font-weight: bold; display: flex; justify-content: space-between;">
+    <div id="chat-window" style="display: none; width: 340px; height: 460px; background: white; border-radius: 10px; box-shadow: 0px 5px 20px rgba(0,0,0,0.3); flex-direction: column; overflow: hidden; position: absolute; bottom: 70px; right: 0;">
+        <div style="background: #007bff; color: white; padding: 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
             <span>Asistente Médico IA</span>
             <button id="chat-close-btn" style="background: none; border: none; color: white; font-size: 16px; cursor: pointer;">✕</button>
         </div>
-        <div id="chat-messages" style="flex: 1; padding: 10px; overflow-y: auto; font-size: 14px; background: #f8f9fa;">
-            <div style="margin-bottom: 10px; background: #e9ecef; padding: 8px; border-radius: 5px; width: fit-content; max-width: 80%;">¡Hola! Soy tu asistente virtual de la clínica. ¿En qué puedo ayudarte hoy con tus citas u horarios?</div>
+        <div id="chat-messages" style="flex: 1; padding: 10px; overflow-y: auto; font-size: 14px; background: #f8f9fa; display: flex; flex-direction: column;">
+            <div style="margin-bottom: 10px; background: #e9ecef; padding: 8px 10px; border-radius: 8px; width: fit-content; max-width: 85%; white-space: pre-wrap;">¡Hola! Soy tu asistente virtual de Mi Clínica. ¿En qué puedo ayudarte hoy con especialidades, horarios médicos o el estado de tus citas?</div>
         </div>
         <div style="padding: 10px; border-top: 1px solid #ddd; display: flex; background: white;">
             <input type="text" id="chat-input" placeholder="Escribe tu consulta..." style="flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; outline: none;">
@@ -20,42 +20,110 @@
 </div>
 
 <script>
-document.getElementById('chat-toggle-btn').onclick = function() {
-    var win = document.getElementById('chat-window');
-    win.style.display = win.style.display === 'none' ? 'flex' : 'none';
-};
-document.getElementById('chat-close-btn').onclick = function() {
-    document.getElementById('chat-window').style.display = 'none';
-};
+(function() {
+    var chatHistory = [];
+    var isSending = false;
 
-document.getElementById('chat-send-btn').onclick = enviarMensaje;
-document.getElementById('chat-input').onkeypress = function(e) {
-    if (e.key === 'Enter') enviarMensaje();
-};
-
-function enviarMensaje() {
+    var toggleBtn = document.getElementById('chat-toggle-btn');
+    var closeBtn = document.getElementById('chat-close-btn');
+    var sendBtn = document.getElementById('chat-send-btn');
     var input = document.getElementById('chat-input');
-    var mensaje = input.value.trim();
-    if (!mensaje) return;
-
     var container = document.getElementById('chat-messages');
-    container.innerHTML += '<div style="margin-bottom: 10px; background: #007bff; color: white; padding: 8px; border-radius: 5px; margin-left: auto; width: fit-content; max-width: 80%;">'+ mensaje +'</div>';
-    input.value = '';
-    container.scrollTop = container.scrollHeight;
 
-    // Petición POST al controlador que acabamos de crear
-    fetch('controls/AgentController.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: mensaje })
-    })
-    .then(res => res.json())
-    .then(data => {
-        container.innerHTML += '<div style="margin-bottom: 10px; background: #e9ecef; padding: 8px; border-radius: 5px; width: fit-content; max-width: 80%;">'+ (data.reply || 'Sin respuesta') +'</div>';
+    toggleBtn.onclick = function() {
+        var win = document.getElementById('chat-window');
+        win.style.display = win.style.display === 'none' ? 'flex' : 'none';
+        if (win.style.display === 'flex') {
+            input.focus();
+        }
+    };
+
+    closeBtn.onclick = function() {
+        document.getElementById('chat-window').style.display = 'none';
+    };
+
+    sendBtn.onclick = enviarMensaje;
+    input.onkeydown = function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            enviarMensaje();
+        }
+    };
+
+    function agregarBurbuja(texto, tipo) {
+        var bubble = document.createElement('div');
+        bubble.style.marginBottom = '10px';
+        bubble.style.padding = '8px 10px';
+        bubble.style.borderRadius = '8px';
+        bubble.style.width = 'fit-content';
+        bubble.style.maxWidth = '85%';
+        bubble.style.whiteSpace = 'pre-wrap';
+        bubble.style.wordBreak = 'break-word';
+
+        if (tipo === 'user') {
+            bubble.style.background = '#007bff';
+            bubble.style.color = 'white';
+            bubble.style.marginLeft = 'auto';
+        } else if (tipo === 'error') {
+            bubble.style.background = '#f8d7da';
+            bubble.style.color = '#721c24';
+        } else {
+            bubble.style.background = '#e9ecef';
+            bubble.style.color = '#212529';
+        }
+
+        bubble.textContent = texto;
+        container.appendChild(bubble);
         container.scrollTop = container.scrollHeight;
-    })
-    .catch(err => {
-        container.innerHTML += '<div style="margin-bottom: 10px; background: #f8d7da; color: #721c24; padding: 8px; border-radius: 5px; width: fit-content; max-width: 80%;">Error de conexión con el agente.</div>';
-    });
-}
+        return bubble;
+    }
+
+    function enviarMensaje() {
+        if (isSending) return;
+        var mensaje = input.value.trim();
+        if (!mensaje) return;
+
+        isSending = true;
+        sendBtn.disabled = true;
+        input.value = '';
+
+        agregarBurbuja(mensaje, 'user');
+        var loadingBubble = agregarBurbuja('Escribiendo...', 'bot');
+
+        var historialEnviar = chatHistory.slice(-8);
+
+        fetch('controls/AgentController.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                mensaje: mensaje,
+                historial: historialEnviar
+            })
+        })
+        .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(function(data) {
+            var reply = (data && data.reply) ? data.reply : 'Sin respuesta.';
+            loadingBubble.textContent = reply;
+            chatHistory.push({ role: 'user', content: mensaje });
+            chatHistory.push({ role: 'assistant', content: reply });
+            if (chatHistory.length > 16) {
+                chatHistory = chatHistory.slice(-16);
+            }
+            container.scrollTop = container.scrollHeight;
+        })
+        .catch(function() {
+            loadingBubble.style.background = '#f8d7da';
+            loadingBubble.style.color = '#721c24';
+            loadingBubble.textContent = 'Error de conexión con el agente.';
+        })
+        .finally(function() {
+            isSending = false;
+            sendBtn.disabled = false;
+            input.focus();
+        });
+    }
+})();
 </script>

@@ -28,3 +28,12 @@ usuario_sin_privilegios if {
     input[i].Cmd == "user"
     input[i].Value[0] != "root"
 }
+
+# Regla propia: prohibir ADD con URL remota (preferir COPY o descarga verificada)
+deny contains msg if {
+    some i
+    input[i].Cmd == "add"
+    some val in input[i].Value
+    regex.match(`^https?://`, val)
+    msg := sprintf("No use ADD con URL remota (%s); use COPY o descargue con verificación de integridad", [val])
+}

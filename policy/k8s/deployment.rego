@@ -30,3 +30,10 @@ deny contains msg if {
     input.spec.replicas < 2
     msg := "Un Deployment debe tener al menos 2 réplicas"
 }
+
+# Regla propia: deshabilitar el montaje automático del token de ServiceAccount
+deny contains msg if {
+    input.kind == "Deployment"
+    input.spec.template.spec.automountServiceAccountToken != false
+    msg := "El Pod debe declarar automountServiceAccountToken: false"
+}
