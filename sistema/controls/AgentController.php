@@ -1,12 +1,12 @@
 ﻿<?php
 // controls/AgentController.php
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+if (PHP_SAPI !== 'cli' && !headers_sent()) { header('Content-Type: application/json; charset=utf-8'); }
+if (PHP_SAPI !== 'cli' && !headers_sent()) { header('Access-Control-Allow-Origin: *'); }
+if (PHP_SAPI !== 'cli' && !headers_sent()) { header('Access-Control-Allow-Methods: POST, GET, OPTIONS'); }
+if (PHP_SAPI !== 'cli' && !headers_sent()) { header('Access-Control-Allow-Headers: Content-Type'); }
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
@@ -27,13 +27,31 @@ class AgentController
 
     public function __construct()
     {
-        @set_time_limit(120);
+        if (PHP_SAPI !== 'cli') {
+            @set_time_limit(120);
+        }
         $this->loadEnv(__DIR__ . '/../.env');
+    }
+
+    public function buildSystemMessages(): array
+    {
+        $fechaServidor = date('Y-m-d H:i:s');
+        $contextoFecha = "Fecha y hora actual del servidor: {$fechaServidor}. Usa esta referencia para interpretar términos relativos como 'hoy' o 'mañana'.";
+
+        return [
+            ['role' => 'system', 'content' => $this->systemPrompt],
+            ['role' => 'system', 'content' => $contextoFecha]
+        ];
+    }
+
+    public function isValidCedula(string $cedula): bool
+    {
+        return (bool)preg_match('/^\d{1,2}-\d{1,5}-\d{1,6}$/', trim($cedula));
     }
 
     public function handleRequest(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             http_response_code(405);
             echo json_encode(['reply' => 'Método no permitido.'], JSON_UNESCAPED_UNICODE);
             return;
@@ -57,9 +75,11 @@ class AgentController
         $model = (string)$this->getEnv('OLLAMA_MODEL', 'qwen2.5:7b');
         $apiKey = (string)$this->getEnv('OLLAMA_API_KEY', '');
         $timeout = max(5, (int)$this->getEnv('OLLAMA_TIMEOUT', '30'));
-        @set_time_limit($timeout + 25);
+        if (PHP_SAPI !== 'cli') {
+            @set_time_limit($timeout + 25);
+        }
 
-        $messages = [['role' => 'system', 'content' => $this->systemPrompt]];
+        $messages = $this->buildSystemMessages();
         foreach ($this->sanitizeHistory($input['historial'] ?? []) as $item) {
             $messages[] = $item;
         }
@@ -74,7 +94,6 @@ class AgentController
             return;
         }
 
-        // Respaldo determinista contra MariaDB/MySQL si Ollama no responde o falla la red
         $fallbackReply = $this->procesarRespaldoLocal($userMessage);
         echo json_encode([
             'reply' => $fallbackReply,
@@ -120,7 +139,6 @@ class AgentController
             }
         }
 
-        // Si se agotaron las rondas de herramientas, pedir respuesta final sin herramientas
         $finalResponse = $this->callOllama($baseUrl, $apiKey, $model, $messages, [], $timeout);
         return $finalResponse['choices'][0]['message']['content'] ?? null;
     }
@@ -196,6 +214,9 @@ class AgentController
                 if ($cedula === '') {
                     return ['error' => 'Se requiere el número de cédula del paciente.'];
                 }
+                if (!$this->isValidCedula($cedula)) {
+                    return ['error' => 'El formato de cédula no es válido. Usa un formato como 8-888-888.'];
+                }
                 return [
                     'cedula' => $cedula,
                     'citas' => $this->consultarCitasPorCedula($cedula)
@@ -255,11 +276,10 @@ class AgentController
         return is_array($decoded) ? $decoded : null;
     }
 
-    private function procesarRespaldoLocal(string $mensaje): string
+    public function procesarRespaldoLocal(string $mensaje): string
     {
         $msgLower = mb_strtolower($mensaje, 'UTF-8');
 
-        // 1. Filtros de seguridad / fuera de alcance primero
         if (
             strpos($msgLower, 'receta') !== false ||
             strpos($msgLower, 'dolor') !== false ||
@@ -283,7 +303,6 @@ class AgentController
             return "Lo siento, soy el asistente virtual exclusivo de Mi Clínica y solo puedo ayudarte con servicios, horarios médicos y consultas de citas.";
         }
 
-        // 2. Especialidades
         if (strpos($msgLower, 'especialidad') !== false || strpos($msgLower, 'servicio') !== false) {
             $especialidades = $this->consultarEspecialidades();
             if (empty($especialidades)) {
@@ -292,7 +311,6 @@ class AgentController
             return "🏥 Especialidades registradas en Mi Clínica:\n• " . implode("\n• ", $especialidades);
         }
 
-        // 3. Horarios
         if (strpos($msgLower, 'horario') !== false || strpos($msgLower, 'atiende') !== false || strpos($msgLower, 'medico') !== false || strpos($msgLower, 'médico') !== false) {
             $data = $this->consultarHorariosMedicos();
             if (empty($data)) {
@@ -305,13 +323,12 @@ class AgentController
             return trim($respuesta);
         }
 
-        // 4. Citas por cédula
         if (strpos($msgLower, 'cita') !== false || strpos($msgLower, 'cedula') !== false || strpos($msgLower, 'cédula') !== false || preg_match('/\d+-\d+/', $mensaje)) {
-            preg_match('/\d+[\d\-]+/', $mensaje, $matchesCedula);
+            preg_match('/\d{1,2}-\d{1,5}-\d{1,6}/', $mensaje, $matchesCedula);
             $cedulaBuscada = $matchesCedula[0] ?? '';
 
             if ($cedulaBuscada === '') {
-                return "Para consultar el estado de tus citas, por favor indícame tu número de cédula (ej. 8-888-888).";
+                return "Para consultar el estado de tus citas, por favor indícame un número de cédula válido (ej. 8-888-888).";
             }
 
             $data = $this->consultarCitasPorCedula($cedulaBuscada);
@@ -356,8 +373,9 @@ class AgentController
                     FROM medico
                     WHERE especialidad IS NOT NULL AND especialidad <> ''
                     ORDER BY especialidad ASC";
-            $stmt = $conn->query($sql);
-            return $stmt ? $stmt->fetchAll(PDO::FETCH_COLUMN) : [];
+            $stmt = $conn->prepare($sql);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_COLUMN);
         } catch (Throwable $e) {
             error_log('AgentController consultarEspecialidades error: ' . $e->getMessage());
             return [];
@@ -366,6 +384,10 @@ class AgentController
 
     private function consultarCitasPorCedula(string $cedula): array
     {
+        if (!$this->isValidCedula($cedula)) {
+            return [];
+        }
+
         $conn = $this->getDbConnection();
         if (!$conn) {
             return [];
@@ -417,7 +439,7 @@ class AgentController
         }
     }
 
-    private function sanitizeHistory($rawHistory): array
+    public function sanitizeHistory($rawHistory): array
     {
         if (!is_array($rawHistory)) {
             return [];
@@ -490,5 +512,8 @@ class AgentController
     }
 }
 
-$controller = new AgentController();
-$controller->handleRequest();
+if (PHP_SAPI !== 'cli') {
+    $controller = new AgentController();
+    $controller->handleRequest();
+}
+
