@@ -1,0 +1,72 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata:
+  name: mi-clinica
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sistema-api-secret
+  namespace: mi-clinica
+type: Opaque
+stringData:
+  API_KEY: "cambie-este-valor-en-produccion"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sistema-api
+  namespace: mi-clinica
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sistema-api
+  template:
+    metadata:
+      labels:
+        app: sistema-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: sistema-api:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_PATH
+              value: "/data/sistema.db"
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sistema-api-secret
+                  key: API_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp-vol
+              mountPath: /tmp
+      volumes:
+        - name: tmp-vol
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sistema-api
+  namespace: mi-clinica
+spec:
+  selector:
+    app: sistema-api
+  ports:
+    - port: 8000
+      targetPort: 8000

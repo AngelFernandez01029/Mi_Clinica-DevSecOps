@@ -1,0 +1,22 @@
+﻿name: DevSecOps LAB-TE2-03
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  secrets-and-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gitleaks scan
+        uses: zricethezav/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Conftest Kubernetes policy check
+        run: |
+          docker run --rm -v "${PWD}:/repo" openpolicyagent/conftest:latest test -p /repo/policy/k8s /repo/k8s/deployment.yaml

@@ -1,0 +1,42 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 1,
+  "EndLine": 1,
+  "StartColumn": 4,
+  "EndColumn": 27,
+  "Match": "API_KEY=REDACTED",
+  "Secret": "REDACTED",
+  "File": "/repo/servicio/.env",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/repo/servicio/.env:generic-api-key:1"
+ },
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 64,
+  "EndLine": 64,
+  "StartColumn": 25,
+  "EndColumn": 70,
+  "Match": "secrets.API_KEY_CI || 'REDACTED'",
+  "Secret": "REDACTED",
+  "File": "/repo/sistema/.github/workflows/devsecops.yml",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 3.9705732,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/repo/sistema/.github/workflows/devsecops.yml:generic-api-key:64"
+ }
+]

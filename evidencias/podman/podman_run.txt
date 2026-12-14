@@ -1,0 +1,5 @@
+﻿CONTAINER ID  IMAGE                      COMMAND               CREATED        STATUS        PORTS                     NAMES
+acdfc9f4737c  localhost/sistema-api:1.0  uvicorn app.main:...  2 seconds ago  Up 2 seconds  127.0.0.1:8000->8000/tcp  sistema-api-podman
+--- prueba interna en contenedor ---
+HEALTH: {"estado":"ok"}
+RESUMEN: {"total_registros":3,"instancia":"acdfc9f4737c"}
