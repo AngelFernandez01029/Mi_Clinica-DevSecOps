@@ -61,7 +61,7 @@ jobs:
 
       - name: Prueba de humo
         env:
-          API_KEY: ${{ secrets.API_KEY_CI || 'clave_prueba_ci_123456' }}
+          API_KEY: ${{ secrets.API_KEY_CI }}
         run: |
           docker run -d --name api -p 8000:8000 -e API_KEY="$API_KEY" sistema-api:ci
           for i in $(seq 1 20); do

@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 64,
+  "EndLine": 64,
+  "StartColumn": 25,
+  "EndColumn": 70,
+  "Match": "secrets.API_KEY_CI || 'REDACTED'",
+  "Secret": "REDACTED",
+  "File": "sistema/.github/workflows/devsecops.yml",
+  "SymlinkFile": "",
+  "Commit": "7c52eb66e82d1f6079ec85eb83844f4342a275ce",
+  "Entropy": 3.9705732,
+  "Author": "AngelLiy",
+  "Email": "angelfernan311@gmail.com",
+  "Date": "2026-12-14T00:12:41Z",
+  "Message": "feat(devsecops): implement LAB-TE2-03 FastAPI service, Podman/Docker hardening, OPA policies, and Kind deployment",
+  "Tags": [],
+  "Fingerprint": "7c52eb66e82d1f6079ec85eb83844f4342a275ce:sistema/.github/workflows/devsecops.yml:generic-api-key:64"
+ }
+]

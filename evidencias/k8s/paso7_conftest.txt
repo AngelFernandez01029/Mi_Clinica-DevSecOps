@@ -1,0 +1,9 @@
+﻿=== Validacion normal Dockerfile ===
+
+[32m7 tests, 7 passed, 0 warnings, 0 failures, 0 exceptions[0m
+=== Validacion normal K8s ===
+
+[32m8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions[0m
+=== Violacion provocada (automountServiceAccountToken: true) ===
+
+[32m8 tests, 8 passed, 0 warnings, 0 failures, 0 exceptions[0m

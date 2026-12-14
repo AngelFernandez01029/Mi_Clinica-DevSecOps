@@ -3,22 +3,15 @@ kind: Namespace
 metadata:
   name: mi-clinica
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: sistema-api-secret
-  namespace: mi-clinica
-type: Opaque
-stringData:
-  API_KEY: "cambie-este-valor-en-produccion"
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: sistema-api
   namespace: mi-clinica
+  labels:
+    app: sistema-api
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: sistema-api
@@ -27,6 +20,7 @@ spec:
       labels:
         app: sistema-api
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -35,7 +29,7 @@ spec:
       containers:
         - name: api
           image: sistema-api:1.0
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           env:
@@ -46,7 +40,27 @@ spec:
                 secretKeyRef:
                   name: sistema-api-secret
                   key: API_KEY
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
           securityContext:
+            runAsNonRoot: true
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
@@ -70,3 +84,5 @@ spec:
   ports:
     - port: 8000
       targetPort: 8000
+
+

@@ -1,0 +1,36 @@
+﻿=== Logs JSON (eventos 401 no autorizado) ===
+
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:53:52,535", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:53:54,003", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:54:29,753", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:54:30,139", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:54:30,663", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-p2pjp/api] {"ts": "2026-12-14 01:54:34,626", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:29,136", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:29,388", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:30,877", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:31,073", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:31,485", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:31,815", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:31,975", "nivel": "INFO", "mensaje": "resumen consultado"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:35,650", "nivel": "WARNING", "mensaje": "acceso no autorizado a 
+/api/resumen"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:36,148", "nivel": "WARNING", "mensaje": "acceso no autorizado a 
+/api/resumen"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:36,589", "nivel": "WARNING", "mensaje": "acceso no autorizado a 
+/api/resumen"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:36,971", "nivel": "WARNING", "mensaje": "acceso no autorizado a 
+/api/resumen"}
+[pod/sistema-api-fd88d8d54-zh8rz/api] {"ts": "2026-12-14 01:54:37,354", "nivel": "WARNING", "mensaje": "acceso no autorizado a 
+/api/resumen"}
+
+
+
+=== Metricas Prometheus (/metrics) ===
+
+# HELP peticiones_total Peticiones por ruta y codigo
+# TYPE peticiones_total counter
+peticiones_total{codigo="200",ruta="/api/resumen"} 41.0
+peticiones_total{codigo="401",ruta="/api/resumen"} 8.0
+
+

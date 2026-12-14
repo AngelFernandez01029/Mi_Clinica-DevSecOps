@@ -1,0 +1,26 @@
+﻿=== Prueba 1: Muerte de un pod con trafico continuo via Service ClusterIP (10.96.203.135) ===
+Eliminando pod: pod/sistema-api-fd88d8d54-p2qm9
+pod "sistema-api-fd88d8d54-p2qm9" deleted from mi-clinica namespace
+Waiting for deployment "sistema-api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "sistema-api" successfully rolled out
+Codigos recibidos durante muerte de pod:
+200: 32
+000: 1
+
+=== Prueba 2: Actualizacion defectuosa (sistema-api:no-existe) ===
+deployment.apps/sistema-api image updated
+NAME                           READY   STATUS         RESTARTS   AGE
+sistema-api-8468565c5f-bfdvg   0/1     ErrImagePull   0          5s
+sistema-api-fd88d8d54-p2pjp    1/1     Running        0          21s
+sistema-api-fd88d8d54-zh8rz    1/1     Running        0          2m14s
+Waiting for deployment "sistema-api" rollout to finish: 1 out of 2 new replicas have been updated...
+kubectl : error: timed out waiting for the condition
+En C:\xampp\htdocs\Mi_Clinica_DevSecOps\completar_evidencias_lab3.ps1: 90 Carácter: 1
++ kubectl -n mi-clinica rollout status deployment/sistema-api --timeout ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: timed ou...r the condition:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+=== Rollout undo ===
+deployment.apps/sistema-api rolled back
+deployment "sistema-api" successfully rolled out

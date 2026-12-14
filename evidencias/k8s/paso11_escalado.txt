@@ -1,0 +1,21 @@
+﻿deployment.apps/sistema-api scaled
+Waiting for deployment "sistema-api" rollout to finish: 2 of 5 updated replicas are available...
+Waiting for deployment "sistema-api" rollout to finish: 2 of 5 updated replicas are available...
+Waiting for deployment "sistema-api" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "sistema-api" rollout to finish: 4 of 5 updated replicas are available...
+deployment "sistema-api" successfully rolled out
+NAME                          READY   STATUS    RESTARTS   AGE     IP            NODE                            NOMINATED NODE   READINESS GATES
+sistema-api-fd88d8d54-645pn   1/1     Running   0          8s      10.244.0.19   mi-clinica-kind-control-plane   <none>           <none>
+sistema-api-fd88d8d54-6dtgm   1/1     Running   0          8s      10.244.0.18   mi-clinica-kind-control-plane   <none>           <none>
+sistema-api-fd88d8d54-p2pjp   1/1     Running   0          50s     10.244.0.15   mi-clinica-kind-control-plane   <none>           <none>
+sistema-api-fd88d8d54-wnc94   1/1     Running   0          8s      10.244.0.17   mi-clinica-kind-control-plane   <none>           <none>
+sistema-api-fd88d8d54-zh8rz   1/1     Running   0          2m43s   10.244.0.10   mi-clinica-kind-control-plane   <none>           <none>
+
+=== Reparto entre replicas (30 peticiones) ===
+7 sistema-api-fd88d8d54-zh8rz
+4 sistema-api-fd88d8d54-p2pjp
+5 sistema-api-fd88d8d54-wnc94
+8 sistema-api-fd88d8d54-6dtgm
+6 sistema-api-fd88d8d54-645pn
+deployment.apps/sistema-api scaled
+deployment "sistema-api" successfully rolled out
