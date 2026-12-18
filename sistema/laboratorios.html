@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laboratorios IA (Ollama) | Mi Clínica — UTP</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --accent-1: #0d6efd;
+            --accent-2: #0f766e;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.14);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .portal-header {
+            background: linear-gradient(135deg, #0b1324, #1e293b);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .brand-sub {
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .tab-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0;
+            font-size: 0.87rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .tab-btn.active[data-lab="implementacion"] {
+            background: var(--accent-1);
+            border-color: #3b82f6;
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(13, 110, 253, 0.35);
+        }
+
+        .tab-btn.active[data-lab="calidad"] {
+            background: var(--accent-2);
+            border-color: #14b8a6;
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(15, 118, 110, 0.35);
+        }
+
+        .portal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .action-btn.primary {
+            background: #fff;
+            color: #0f172a;
+            border-color: #fff;
+        }
+
+        .action-btn.primary:hover {
+            background: #e2e8f0;
+        }
+
+        .frame-container {
+            flex: 1;
+            position: relative;
+            background: #f4f7fb;
+            min-height: 0;
+        }
+
+        iframe.lab-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+        }
+
+        iframe.lab-frame.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-header">
+        <div class="brand">
+            <span class="brand-title">Mi Clínica · Portal de Laboratorios de IA (Ollama)</span>
+            <span class="brand-sub">UTP · Tópicos Especiales 2 · Ing. Jorge A. Marín</span>
+        </div>
+
+        <nav class="tab-buttons" aria-label="Selector de Laboratorios">
+            <button type="button" class="tab-btn" data-lab="implementacion" onclick="selectLab('implementacion')">
+                Implementación de Agentes de IA
+            </button>
+            <button type="button" class="tab-btn active" data-lab="calidad" onclick="selectLab('calidad')">
+                Auditoría y Calidad de Código IA
+            </button>
+        </nav>
+
+        <div class="portal-actions">
+            <button type="button" class="action-btn" onclick="printActiveLab()">Descargar / Imprimir PDF</button>
+            <a id="open-new-tab" class="action-btn" href="lab_calidad_ia.html" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
+            <a class="action-btn primary" href="index.php">Ir a Mi Clínica</a>
+        </div>
+    </header>
+
+    <main class="frame-container">
+        <iframe id="frame-implementacion" class="lab-frame" src="lab_te2_02.html" title="Implementación de Agentes de IA en Sistemas Desarrollados"></iframe>
+        <iframe id="frame-calidad" class="lab-frame active" src="lab_calidad_ia.html" title="Auditoría y Control de Calidad de Código Generado por IA"></iframe>
+    </main>
+
+    <script>
+        var labUrls = {
+            implementacion: 'lab_te2_02.html',
+            calidad: 'lab_calidad_ia.html'
+        };
+        var currentLab = 'calidad';
+
+        function selectLab(lab) {
+            if (!labUrls[lab]) return;
+            currentLab = lab;
+
+            document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-lab') === lab);
+            });
+
+            document.getElementById('frame-implementacion').classList.toggle('active', lab === 'implementacion');
+            document.getElementById('frame-calidad').classList.toggle('active', lab === 'calidad');
+
+            var openLink = document.getElementById('open-new-tab');
+            openLink.href = labUrls[lab];
+        }
+
+        function printActiveLab() {
+            var frame = document.getElementById('frame-' + currentLab);
+            try {
+                if (frame && frame.contentWindow) {
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                    return;
+                }
+            } catch (e) {
+                // Fallback si el navegador bloquea acceso entre marcos en file://
+            }
+            window.open(labUrls[currentLab], '_blank');
+        }
+
+        (function initFromUrl() {
+            var params = new URLSearchParams(window.location.search);
+            var tab = params.get('tab');
+            if (tab === 'implementacion' || tab === 'calidad') {
+                selectLab(tab);
+            }
+        })();
+    </script>
+</body>
+</html>

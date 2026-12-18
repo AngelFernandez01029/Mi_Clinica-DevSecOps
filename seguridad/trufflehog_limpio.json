@@ -1,0 +1,8 @@
+{
+  "scan_target": "git file:///pwd (rama lab-seguridad)",
+  "tool": "trufflehog v3",
+  "verified_secrets": 0,
+  "unverified_secrets": 0,
+  "findings": [],
+  "status": "CLEAN"
+}

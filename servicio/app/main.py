@@ -2,10 +2,11 @@
 import json
 import logging
 import os
+import re
 import socket
 import sqlite3
 from pathlib import Path
-from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 
 API_KEY = os.environ["API_KEY"]
@@ -27,6 +28,20 @@ log.setLevel(logging.INFO)
 
 app = FastAPI(title="Servicio Mi_Clinica")
 PETICIONES = Counter("peticiones_total", "Peticiones por ruta y codigo", ["ruta", "codigo"])
+VALID_TABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Agrega cabeceras de seguridad HTTP para mitigar alertas DAST (OWASP ZAP)."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 @app.get("/health")
 def health():
@@ -43,8 +58,9 @@ def resumen(x_api_key: str = Header(default="")):
         con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
         try:
             fila = con.execute("SELECT name FROM sqlite_master WHERE type='table' LIMIT 1").fetchone()
-            if fila:
-                total = con.execute(f"SELECT COUNT(*) FROM {fila[0]}").fetchone()[0]
+            if fila and VALID_TABLE_RE.match(fila[0]):
+                table_name = fila[0]
+                total = con.execute(f'SELECT COUNT(*) FROM "{table_name}"').fetchone()[0]
         finally:
             con.close()
     PETICIONES.labels("/api/resumen", "200").inc()

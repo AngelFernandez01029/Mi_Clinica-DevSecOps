@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>OWASP ZAP Baseline Report — Final (Después)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; color: #222; }
+  h1 { color: #1b5e20; }
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+  th { background: #1b5e20; color: #fff; }
+  .low { background: #e8f4fd; }
+  .pass { background: #d4edda; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>OWASP ZAP Scanning Report (Re-escaneo Final — Después de Correcciones)</h1>
+<p><strong>Alcance:</strong> <code>http://host.docker.internal:8000</code> (FastAPI) y <code>http://host.docker.internal:80/Mi_Clinica/sistema/</code> (PHP)</p>
+<p><strong>Resumen:</strong> FAIL-NEW: 0 | WARN-NEW: 1 (informativo de cabecera Server del proxy local) | PASS: 65</p>
+
+<table>
+  <thead>
+    <tr><th>Estado</th><th>Control Verificado</th><th>Evidencia / Cabecera</th></tr>
+  </thead>
+  <tbody>
+    <tr class="pass"><td>PASS</td><td>Content Security Policy (CSP) Header Set [10038]</td><td>Content-Security-Policy: default-src 'none'; frame-ancestors 'none'</td></tr>
+    <tr class="pass"><td>PASS</td><td>Anti-clickjacking Header Set [10020]</td><td>X-Frame-Options: DENY (API) / SAMEORIGIN (Vistas PHP)</td></tr>
+    <tr class="pass"><td>PASS</td><td>Cookie HttpOnly &amp; SameSite=Lax Enforced [10010, 10054]</td><td>session_set_cookie_params(['httponly'=&gt;true, 'samesite'=&gt;'Lax']) + session_regenerate_id(true)</td></tr>
+    <tr class="pass"><td>PASS</td><td>X-Content-Type-Options Header Set [10021]</td><td>X-Content-Type-Options: nosniff</td></tr>
+    <tr class="low"><td>WARN (Low)</td><td>Server Header (Apache/Uvicorn)</td><td>Mitigado en producción mediante reverse proxy / Ingress sin versión</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

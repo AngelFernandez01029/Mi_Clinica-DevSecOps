@@ -22,12 +22,17 @@ class TestRunner
 
     public function assertEquals($expected, $actual, string $testName): void
     {
-        $this->assertTrue($expected === $actual, "{$testName} (esperado: " . json_encode($expected) . ", actual: " . json_encode($actual) . ")");
+        $detail = ($expected === $actual)
+            ? $testName
+            : "{$testName} (esperado: " . json_encode($expected) . ", actual: " . json_encode($actual) . ")";
+        $this->assertTrue($expected === $actual, $detail);
     }
 
     public function assertContains(string $needle, string $haystack, string $testName): void
     {
-        $this->assertTrue(mb_strpos($haystack, $needle) !== false, "{$testName} (no contiene '{$needle}')");
+        $ok = mb_strpos($haystack, $needle) !== false;
+        $detail = $ok ? $testName : "{$testName} (no contiene '{$needle}')";
+        $this->assertTrue($ok, $detail);
     }
 
     public function summary(): int
@@ -68,7 +73,7 @@ $cleanHistory = $agent->sanitizeHistory($rawHistory);
 $runner->assertEquals(3, count($cleanHistory), 'Filtra roles no permitidos, vacios y entradas corruptas en historial');
 $runner->assertEquals(1000, mb_strlen($cleanHistory[2]['content']), 'Recorta mensajes largos del historial a 1000 caracteres');
 
-// 4. Respaldo determinista: seguridad, fuera de alcance y saludo (TS-02 / TS-03)
+// 4. Respaldo determinista: seguridad, fuera de alcance y saludo (CS-03 / TS-02 / TS-03)
 $respDiag = $agent->procesarRespaldoLocal('Tengo dolor de cabeza, dame una receta');
 $runner->assertContains('no puedo dar diagnósticos médicos', $respDiag, 'Bloquea solicitudes de diagnostico o receta en respaldo');
 
@@ -80,5 +85,31 @@ $runner->assertContains('número de cédula válido', $respCitaSinCedula, 'Solic
 
 $respSaludo = $agent->procesarRespaldoLocal('Hola');
 $runner->assertContains('especialidades, los horarios', $respSaludo, 'Responde con guia inicial ante saludo general');
+
+// 5. CORS estricto sin comodín '*' (SEC-01)
+$runner->assertEquals('http://localhost', AgentController::resolveAllowedOrigin('http://localhost', 'localhost'), 'Permite origen del mismo servidor en CORS');
+$runner->assertEquals('http://127.0.0.1:8080', AgentController::resolveAllowedOrigin('http://127.0.0.1:8080', 'localhost', ['http://127.0.0.1:8080']), 'Permite origen explicito en lista blanca');
+$runner->assertEquals(null, AgentController::resolveAllowedOrigin('https://evil.example.com', 'localhost', ['http://localhost']), 'Bloquea origen externo no autorizado en CORS');
+$runner->assertEquals(null, AgentController::resolveAllowedOrigin('javascript://alert(1)', 'localhost'), 'Bloquea esquema no HTTP/HTTPS en CORS');
+
+// 6. Control de sesión $_SESSION al consultar citas por cédula (SEC-04)
+$sinSesion = $agent->authorizeAppointmentLookup('8-888-888', null);
+$runner->assertContains('iniciar sesión', $sinSesion['error'] ?? '', 'Bloquea consulta de citas cuando no hay sesion iniciada');
+
+$pacienteAjeno = $agent->authorizeAppointmentLookup('8-999-999', [
+    'idUsuario' => 10,
+    'rol' => 'paciente',
+    'cedula' => '8-888-888'
+]);
+$runner->assertContains('tu propia cédula', $pacienteAjeno['error'] ?? '', 'Impide que un paciente consulte la cedula de otro paciente (anti-IDOR)');
+
+$respCitaSinSesion = $agent->procesarRespaldoLocal('Consulta mi cita 8-888-888', null);
+$runner->assertContains('iniciar sesión', $respCitaSinSesion, 'Respaldo local exige sesion iniciada al consultar citas con cedula');
+
+// 7. Cliente Ollama modularizado (CS-01)
+$ollamaClient = new OllamaClient('http://127.0.0.1:11434/v1/', 'qwen2.5:3b', '', 45);
+$runner->assertEquals('http://127.0.0.1:11434/v1/chat/completions', $ollamaClient->getEndpoint(), 'Construye endpoint /chat/completions de Ollama correctamente');
+$payload = $ollamaClient->buildPayload([['role' => 'user', 'content' => 'Hola']]);
+$runner->assertEquals('qwen2.5:3b', $payload['model'], 'Incluye modelo Ollama configurado en payload');
 
 exit($runner->summary());

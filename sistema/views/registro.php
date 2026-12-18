@@ -1,5 +1,9 @@
 <?php
 require_once '../controls/RegistroController.php';
+if (!headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+}
 ?>
 
 <!DOCTYPE html>
@@ -109,7 +113,7 @@ require_once '../controls/RegistroController.php';
         <button type="submit">Registrar</button>
         <?php
         if (isset($error)) {
-            echo "<p style='color:red;'>$error</p>";
+            echo "<p style='color:red;'>" . htmlspecialchars((string)$error, ENT_QUOTES, 'UTF-8') . "</p>";
         }
         ?>
         <?php if (isset($_SESSION['alertMessage'])): ?>

@@ -1,0 +1,194 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:1f0f7b45-e505-4ac1-b53d-d8ece2ffe9f8",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T02:19:36+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "manufacturer": {
+            "name": "Aqua Security Software Ltd."
+          },
+          "group": "aquasecurity",
+          "name": "trivy",
+          "version": "0.69.3"
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "b32550e9-4ca7-4c0c-86fa-ead5096ba5dc",
+      "type": "application",
+      "name": ".",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:SchemaVersion",
+          "value": "2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "0f48c6f8-9f10-4f82-be5c-e4a96c4a62e6",
+      "type": "library",
+      "name": "fastapi",
+      "version": "0.115.0",
+      "purl": "pkg:pypi/fastapi@0.115.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "4130e925-6a20-4682-b0f7-88f0606ced2f",
+      "type": "library",
+      "name": "uvicorn",
+      "version": "0.30.6",
+      "purl": "pkg:pypi/uvicorn@0.30.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "65b4224c-1053-457b-9a35-5730b96b3dfa",
+      "type": "application",
+      "name": "servicio/requirements.txt",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "lang-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "74b7d6f0-6825-4fff-b082-8aac3d893212",
+      "type": "library",
+      "name": "uvicorn",
+      "version": "0.30.6",
+      "purl": "pkg:pypi/uvicorn@0.30.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "861eafaf-741c-4820-878d-01283c30c797",
+      "type": "library",
+      "name": "prometheus-client",
+      "version": "0.21.0",
+      "purl": "pkg:pypi/prometheus-client@0.21.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "9af43750-7e55-4c42-b0f3-b77838afa584",
+      "type": "library",
+      "name": "fastapi",
+      "version": "0.115.0",
+      "purl": "pkg:pypi/fastapi@0.115.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "b94677c9-ccb6-47a6-9804-0e3bb9af90c1",
+      "type": "library",
+      "name": "prometheus-client",
+      "version": "0.21.0",
+      "purl": "pkg:pypi/prometheus-client@0.21.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "pip"
+        }
+      ]
+    },
+    {
+      "bom-ref": "fb0b223b-7502-418c-b4a6-16ef5a728bcc",
+      "type": "application",
+      "name": "sistema/servicio/requirements.txt",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "lang-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "pip"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "0f48c6f8-9f10-4f82-be5c-e4a96c4a62e6",
+      "dependsOn": []
+    },
+    {
+      "ref": "4130e925-6a20-4682-b0f7-88f0606ced2f",
+      "dependsOn": []
+    },
+    {
+      "ref": "65b4224c-1053-457b-9a35-5730b96b3dfa",
+      "dependsOn": [
+        "0f48c6f8-9f10-4f82-be5c-e4a96c4a62e6",
+        "4130e925-6a20-4682-b0f7-88f0606ced2f",
+        "b94677c9-ccb6-47a6-9804-0e3bb9af90c1"
+      ]
+    },
+    {
+      "ref": "74b7d6f0-6825-4fff-b082-8aac3d893212",
+      "dependsOn": []
+    },
+    {
+      "ref": "861eafaf-741c-4820-878d-01283c30c797",
+      "dependsOn": []
+    },
+    {
+      "ref": "9af43750-7e55-4c42-b0f3-b77838afa584",
+      "dependsOn": []
+    },
+    {
+      "ref": "b32550e9-4ca7-4c0c-86fa-ead5096ba5dc",
+      "dependsOn": [
+        "65b4224c-1053-457b-9a35-5730b96b3dfa",
+        "fb0b223b-7502-418c-b4a6-16ef5a728bcc"
+      ]
+    },
+    {
+      "ref": "b94677c9-ccb6-47a6-9804-0e3bb9af90c1",
+      "dependsOn": []
+    },
+    {
+      "ref": "fb0b223b-7502-418c-b4a6-16ef5a728bcc",
+      "dependsOn": [
+        "74b7d6f0-6825-4fff-b082-8aac3d893212",
+        "861eafaf-741c-4820-878d-01283c30c797",
+        "9af43750-7e55-4c42-b0f3-b77838afa584"
+      ]
+    }
+  ],
+  "vulnerabilities": []
+}

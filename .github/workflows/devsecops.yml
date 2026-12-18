@@ -27,11 +27,10 @@ jobs:
           docker run --rm -v "$PWD:/project" openpolicyagent/conftest test k8s --policy policy/k8s
 
       - name: SAST (Semgrep)
-        continue-on-error: true
         run: |
           python -m pip install --upgrade pip
           pip install semgrep
-          semgrep scan --config p/owasp-top-ten --metrics=off
+          semgrep scan --config p/owasp-top-ten --error --metrics=off .
 
       - name: SCA y configuracion (Trivy)
         uses: aquasecurity/trivy-action@v0.35.0
@@ -40,7 +39,7 @@ jobs:
           scanners: vuln, misconfig
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: "0"
+          exit-code: "1"
 
   imagen:
     needs: controles-de-codigo
@@ -57,11 +56,11 @@ jobs:
           image-ref: sistema-api:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: "0"
+          exit-code: "1"
 
       - name: Prueba de humo
         env:
-          API_KEY: ${{ secrets.API_KEY_CI || 'clave_prueba_ci_123456' }}
+          API_KEY: ${{ secrets.API_KEY_CI }}
         run: |
           docker run -d --name api -p 8000:8000 -e API_KEY="$API_KEY" sistema-api:ci
           for i in $(seq 1 20); do

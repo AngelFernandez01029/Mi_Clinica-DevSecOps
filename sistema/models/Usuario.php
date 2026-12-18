@@ -8,12 +8,41 @@ class Usuario {
     }
 
     public function login($correo, $contrasena) {
-        $query = "SELECT idUsuario, correo, contrasena, rol FROM " . $this->table_name . " WHERE correo = :correo AND contrasena = :contrasena";
+        $query = "SELECT idUsuario, correo, contrasena, rol FROM " . $this->table_name . " WHERE correo = :correo LIMIT 1";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':correo', $correo);
-        $stmt->bindParam(':contrasena', $contrasena);
         $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            return false;
+        }
+
+        $storedHash = (string)$user['contrasena'];
+        if (password_verify((string)$contrasena, $storedHash)) {
+            if (password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
+                $this->actualizarHashContrasena((int)$user['idUsuario'], password_hash((string)$contrasena, PASSWORD_DEFAULT));
+            }
+            unset($user['contrasena']);
+            return $user;
+        }
+
+        // Compatibilidad temporal para cuentas legacy sin hash; migra a password_hash al autenticar.
+        $info = password_get_info($storedHash);
+        if (($info['algo'] === null || $info['algo'] === 0) && hash_equals($storedHash, (string)$contrasena)) {
+            $this->actualizarHashContrasena((int)$user['idUsuario'], password_hash((string)$contrasena, PASSWORD_DEFAULT));
+            unset($user['contrasena']);
+            return $user;
+        }
+
+        return false;
+    }
+
+    private function actualizarHashContrasena(int $idUsuario, string $nuevoHash): void {
+        $stmt = $this->conn->prepare("UPDATE " . $this->table_name . " SET contrasena = :contrasena WHERE idUsuario = :idUsuario");
+        $stmt->bindParam(':contrasena', $nuevoHash);
+        $stmt->bindParam(':idUsuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->execute();
     }
 
     public function existeCorreo($correo) {
@@ -28,10 +57,11 @@ class Usuario {
         try {
             $this->conn->beginTransaction();
 
+            $passwordHash = password_hash((string)$contrasena, PASSWORD_DEFAULT);
             $query = "INSERT INTO " . $this->table_name . " (correo, contrasena, rol) VALUES (:correo, :contrasena, :rol)";
             $stmt = $this->conn->prepare($query);
             $stmt->bindParam(':correo', $correo);
-            $stmt->bindParam(':contrasena', $contrasena);
+            $stmt->bindParam(':contrasena', $passwordHash);
             $stmt->bindParam(':rol', $rol);
 
             $stmt->execute();
@@ -47,10 +77,11 @@ class Usuario {
     }
 
     public function actualizarDatosUsuario($idUsuario, $correo, $contrasena, $rol, $fecha_nacimiento = null, $sexo = null) {
+        $passwordHash = password_hash((string)$contrasena, PASSWORD_DEFAULT);
         $query = "UPDATE " . $this->table_name . " SET correo = :correo, contrasena = :contrasena, rol = :rol, fecha_nacimiento = :fecha_nacimiento, sexo = :sexo WHERE idUsuario = :idUsuario";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':correo', $correo);
-        $stmt->bindParam(':contrasena', $contrasena);
+        $stmt->bindParam(':contrasena', $passwordHash);
         $stmt->bindParam(':rol', $rol);
         $stmt->bindParam(':fecha_nacimiento', $fecha_nacimiento);
         $stmt->bindParam(':sexo', $sexo);

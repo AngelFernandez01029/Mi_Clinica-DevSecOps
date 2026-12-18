@@ -1,5 +1,15 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    session_start();
+}
 require_once '../config/db.php';
 require_once '../models/Usuario.php';
 
@@ -10,11 +20,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $conn = $db->getConnection();
     $usuario = new Usuario($conn);
 
-    $correo = $_POST['correo'];
-    $contrasena = $_POST['contrasena'];
+    $correo = trim((string)($_POST['correo'] ?? ''));
+    $contrasena = (string)($_POST['contrasena'] ?? '');
 
     $user = $usuario->login($correo, $contrasena);
 if ($user) {
+    session_regenerate_id(true);
     $_SESSION['user'] = [
         'idUsuario' => $user['idUsuario'],
         'correo' => $user['correo'],

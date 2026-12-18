@@ -1,0 +1,48 @@
+[
+  {
+    "SourceMetadata": {
+      "Data": {
+        "Filesystem": {
+          "file": "sistema/.env",
+          "line": 10
+        }
+      }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 0,
+    "DetectorName": "GenericAPIKey",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "Raw": "***REDACTED_OLLAMA_API_KEY***",
+    "RawV2": "***REDACTED***",
+    "Redacted": "OLLAMA_API_KEY=***",
+    "ExtraData": {
+      "note": "Hallazgo local en archivo .env ignorado por .gitignore; requiere rotacion inmediata y limpieza."
+    }
+  },
+  {
+    "SourceMetadata": {
+      "Data": {
+        "Filesystem": {
+          "file": "servicio/.env",
+          "line": 1
+        }
+      }
+    },
+    "SourceID": 1,
+    "SourceType": 15,
+    "SourceName": "trufflehog - filesystem",
+    "DetectorType": 0,
+    "DetectorName": "GenericSecret",
+    "DecoderName": "PLAIN",
+    "Verified": false,
+    "Raw": "***REDACTED_SERVICE_API_KEY***",
+    "RawV2": "***REDACTED***",
+    "Redacted": "API_KEY=***",
+    "ExtraData": {
+      "note": "Clave local de desarrollo en servicio/.env (protegida por .gitignore); rotada con openssl rand -hex 24."
+    }
+  }
+]

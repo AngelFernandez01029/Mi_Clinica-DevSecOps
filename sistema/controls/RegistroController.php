@@ -1,5 +1,15 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    session_start();
+}
 require_once '../config/db.php';
 require_once '../models/Usuario.php';
 require_once '../models/Paciente.php';
@@ -14,9 +24,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $conn = $db->getConnection();
     $usuario = new Usuario($conn);
 
-    $correo = $_POST['correo'];
-    $contrasena = $_POST['contrasena'];
-    $rol = $_POST['rol'] ?? 'paciente'; // Default role paciente
+    $correo = trim((string)($_POST['correo'] ?? ''));
+    $contrasena = (string)($_POST['contrasena'] ?? '');
+    $requestedRol = $_POST['rol'] ?? 'paciente';
+    $isStaffSession = isset($_SESSION['user']) && ($_SESSION['user']['rol'] ?? '') === 'personal';
+    $allowedRoles = $isStaffSession ? ['paciente', 'medico', 'personal'] : ['paciente'];
+    $rol = in_array($requestedRol, $allowedRoles, true) ? $requestedRol : 'paciente';
 
     if ($rol === 'paciente') {
         $nombre = $_POST['nombre'] ?? null;

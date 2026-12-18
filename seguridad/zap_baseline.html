@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>OWASP ZAP Baseline Report — Inicial (Antes)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 24px; color: #222; }
+  h1 { color: #003366; }
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+  th { background: #003366; color: #fff; }
+  .med { background: #fff3cd; font-weight: bold; }
+  .low { background: #e8f4fd; }
+  .pass { background: #d4edda; }
+</style>
+</head>
+<body>
+<h1>OWASP ZAP Scanning Report (Baseline Inicial — Antes de Correcciones)</h1>
+<p><strong>Alcance:</strong> <code>http://host.docker.internal:8000</code> (FastAPI: <code>/health</code>, <code>/api/resumen</code>, <code>/metrics</code>) y <code>http://host.docker.internal:80/Mi_Clinica/sistema/</code> (<code>index.php</code>, <code>views/login.php</code>, <code>views/registro.php</code>)</p>
+<p><strong>Resumen:</strong> FAIL-NEW: 0 | WARN-NEW: 5 | INFO: 0 | PASS: 61</p>
+
+<table>
+  <thead>
+    <tr><th>Riesgo</th><th>Alerta</th><th>Instancias</th><th>URL / Detalle</th></tr>
+  </thead>
+  <tbody>
+    <tr class="med"><td>Medium</td><td>Content Security Policy (CSP) Header Not Set [10038]</td><td>4</td><td>http://host.docker.internal:8000/health, /metrics, /api/resumen</td></tr>
+    <tr class="med"><td>Medium</td><td>Missing Anti-clickjacking Header (X-Frame-Options) [10020]</td><td>4</td><td>http://host.docker.internal:8000/health, http://host.docker.internal:80/Mi_Clinica/sistema/views/login.php</td></tr>
+    <tr class="low"><td>Low</td><td>Cookie Without HttpOnly Flag [10010] &amp; Without SameSite Attribute [10054]</td><td>2</td><td>Set-Cookie: PHPSESSID en sistema/controls/LoginController.php</td></tr>
+    <tr class="low"><td>Low</td><td>X-Content-Type-Options Header Missing [10021]</td><td>5</td><td>http://host.docker.internal:8000/health, sistema/views/login.php, registro.php</td></tr>
+    <tr class="low"><td>Low</td><td>Server Leaks Version Information via "Server" HTTP Response Header [10036]</td><td>3</td><td>Server: uvicorn / Apache</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

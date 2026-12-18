@@ -6,3 +6,6 @@ __pycache__/
 *.phar
 *.tar
 .pytest_cache/
+bin/
+obj/
+.vs/

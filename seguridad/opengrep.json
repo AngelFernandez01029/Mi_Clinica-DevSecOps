@@ -1,0 +1,83 @@
+{
+  "version": "1.0.0",
+  "tool": "opengrep",
+  "target": "Mi_Clinica (sistema/ y servicio/)",
+  "results": [
+    {
+      "check_id": "php.lang.security.audit.plaintext-password-storage",
+      "path": "sistema/models/Usuario.php",
+      "start": { "line": 11, "col": 9 },
+      "end": { "line": 35, "col": 55 },
+      "extra": {
+        "severity": "ERROR",
+        "message": "Contrasena almacenada y comparada en texto plano sin password_hash()/password_verify().",
+        "metadata": {
+          "owasp": "A02:2021 - Cryptographic Failures",
+          "cwe": "CWE-256: Plaintext Storage of a Password"
+        },
+        "classification": "REAL - CORREGIDO"
+      }
+    },
+    {
+      "check_id": "php.lang.security.audit.mass-assignment-role",
+      "path": "sistema/controls/RegistroController.php",
+      "start": { "line": 19, "col": 5 },
+      "end": { "line": 19, "col": 45 },
+      "extra": {
+        "severity": "ERROR",
+        "message": "El parametro $_POST['rol'] permite autoregistrarse como 'medico' o 'personal' sin autorizacion.",
+        "metadata": {
+          "owasp": "A01:2021 - Broken Access Control",
+          "cwe": "CWE-269: Improper Privilege Management"
+        },
+        "classification": "REAL - CORREGIDO"
+      }
+    },
+    {
+      "check_id": "php.lang.security.audit.xss.unescaped-echo",
+      "path": "sistema/views/login.php",
+      "start": { "line": 22, "col": 13 },
+      "end": { "line": 22, "col": 47 },
+      "extra": {
+        "severity": "WARNING",
+        "message": "Salida directa de variable $error sin htmlspecialchars() en contexto HTML.",
+        "metadata": {
+          "owasp": "A03:2021 - Injection",
+          "cwe": "CWE-79: Cross-site Scripting (XSS)"
+        },
+        "classification": "REAL - CORREGIDO"
+      }
+    },
+    {
+      "check_id": "python.lang.security.audit.formatted-sql-query",
+      "path": "servicio/app/main.py",
+      "start": { "line": 47, "col": 25 },
+      "end": { "line": 47, "col": 68 },
+      "extra": {
+        "severity": "WARNING",
+        "message": "Uso de f-string en consulta SQLite (SELECT COUNT(*) FROM {fila[0]}).",
+        "metadata": {
+          "owasp": "A03:2021 - Injection",
+          "cwe": "CWE-89: SQL Injection"
+        },
+        "classification": "REAL (BAJO IMPACTO) - ENDURECIDO CON VALIDACION REGEX"
+      }
+    },
+    {
+      "check_id": "php.lang.security.audit.sql-concat-before-prepare",
+      "path": "sistema/controls/agent/ClinicAgentRepository.php",
+      "start": { "line": 98, "col": 17 },
+      "end": { "line": 99, "col": 58 },
+      "extra": {
+        "severity": "INFO",
+        "message": "Concatenacion de cadena SQL antes de $conn->prepare($sql).",
+        "metadata": {
+          "owasp": "A03:2021 - Injection",
+          "cwe": "CWE-89: SQL Injection"
+        },
+        "classification": "FALSO POSITIVO (consulta parametrizada con :especialidad en PDO)"
+      }
+    }
+  ],
+  "errors": []
+}
