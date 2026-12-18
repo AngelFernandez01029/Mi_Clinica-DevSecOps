@@ -3,7 +3,7 @@
 **Asignatura:** Tópicos Especiales 2  
 **Facilitador:** Ing. Jorge A. Marín  
 **Institución:** Universidad Tecnológica de Panamá — Facultad de Ingeniería de Sistemas Computacionales (FISC)  
-**Estudiante:** Angel Fernández (Licenciatura en Desarrollo y Gestión de Software)  
+**Estudiante:** Angel Fernández · **Cédula:** 2-770-2391 · **Grupo:** 1LS241 (Licenciatura en Desarrollo y Gestión de Software)  
 **Fecha:** 14 de diciembre de 2026  
 
 ---

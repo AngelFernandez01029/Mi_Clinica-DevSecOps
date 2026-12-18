@@ -1,7 +1,7 @@
 # Bitácora de Uso de Inteligencia Artificial — Laboratorio Semestral
 
 **Proyecto:** `Mi_Clinica-DevSecOps`  
-**Estudiante:** Angel Fernández (Licenciatura en Desarrollo y Gestión de Software)  
+**Estudiante:** Angel Fernández · **Cédula:** 2-770-2391 · **Grupo:** 1LS241 (Licenciatura en Desarrollo y Gestión de Software)  
 **Rama:** `lab-seguridad`  
 **Regla de seguridad aplicada:** Todos los valores reales de claves, tokens o credenciales fueron reemplazados por `***` antes de realizar consultas a la IA.
 

@@ -96,7 +96,7 @@ def build_document() -> Path:
             ["Facilitador", "Ing. Jorge A. Marín"],
             ["Estudiante", "Angel Fernández"],
             ["Carrera", "Licenciatura en Desarrollo y Gestión de Software"],
-            ["Cédula / Grupo", "[Completar cédula] / [Completar grupo]"],
+            ["Cédula / Grupo", "2-770-2391 / 1LS241"],
             ["Aplicación Evaluada", "Mi_Clinica (Mi_Clinica-DevSecOps)"],
             ["Fecha de Presentación", "Lunes 14 de diciembre de 2026 (Aula 6206 / Lab. TIC)"],
         ],
